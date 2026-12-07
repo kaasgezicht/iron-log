@@ -731,6 +731,67 @@ deployable app. Each starts from this plan.
 None right now. (Help card, answered in session 7: no helpline; it only
 acknowledges that you've been feeling low for a while.)
 
+## 8c. Roadmap: making SPORTON really good (after session 7)
+
+In order of priority. Each block is about one build session.
+
+### Session 9: Never lose a set (trust)
+- **Undo** on the rest screen ("Undo last set" for 10 s) and **edit a set**
+  from Recent workouts (tap a set → the same steppers, save / delete).
+- **Timer survives**: save the stopwatch start time, so a farmer walk or plank
+  still runs after Android closes the app ("Your timer is still running: 2:14").
+- **Rest-over alert** when the phone is locked or you're in another app
+  (a notification with sound/vibration when rest ends).
+- **Backup to anywhere**: "Back up now" also offers the phone's share sheet
+  (save to Drive, send to yourself), and a fresh install offers "Restore a
+  backup?" on the first screen.
+- **Done when:** a set can be fixed without classic mode, and killing the app
+  mid-timer loses nothing.
+
+### Session 10: Real-phone shakedown (needs the site online)
+- Repo public + GitHub Pages on, install on the phone.
+- Checklist: install and icon, offline, reminders (wait 2 days), vibration,
+  sounds with the phone on silent, screen stays on during timing, back
+  gesture, dark mode, a 30-minute real workout without touching classic mode.
+- Fix what turns up; write the findings in the progress log.
+
+### Session 11: Polish (the old session 8)
+- Feel rating while resting, long-press to reset the tap pad, per-rep blocks
+  in Flow A, accessibility pass (focus order, labels, sprite descriptions),
+  slow-phone performance (cache records and totals), sound balance, copy pass
+  over all four coaches, frame-by-frame check of every coach in every exercise.
+
+### Session 12: Train smarter
+- **Routines**: save a workout as a template ("Swings + push-ups") and start
+  it with one tap; the picker suggests the next exercise of the routine.
+- **Interval timer** for kettlebell work: EMOM ("10 swings every minute for
+  10 minutes"), Tabata and simple work/rest rounds, with the coach counting.
+- **Warm-up** card before the first set (a 1-minute pixel routine per exercise).
+- **Deload hint**: after a few weeks of "Max" sets, the coach suggests an easy
+  week (never on its own, always a "Try…?").
+
+### Session 13: More graphs
+- **Training calendar** (pixel squares per day, last 6 months, brighter = more
+  sets; streaks visible as runs).
+- **Year in pixels** for mood (each day coloured by the after-workout check-in).
+- **Weekly stack**: one bar per week, stacked by exercise colour.
+- **When you train**: weekday × time-of-day grid.
+- **Compare**: two exercises or two metrics as small multiples (never two
+  y-axes on one chart).
+
+### Session 14: Fun and sharing
+- **Share card**: the session card as an image (pixel art, coach included) to
+  send to a friend.
+- **Coach outfits** unlocked by stickers (cosmetic only, never a grind):
+  Juno's winter hat, Miso's tiny cape, Bjørn's golden helmet, Pip's sweatband.
+- Seasonal stickers and a yearly "SPORTON Wrapped" summary.
+
+### Ongoing: engineering
+- GitHub Action that runs `tests/coach.test.js` and the Playwright flows on
+  every push.
+- Split the old classic code out of `app.js`; cache records/totals; a data
+  version number with migrations, tested against old backups.
+
 ## 9. Progress log
 
 ### Session 0 – done
@@ -950,4 +1011,15 @@ acknowledges that you've been feeling low for a while.)
   up and the last backup (or your first set) is 30+ days old. "Back up now"
   downloads the JSON and remembers the date; "Later" waits a week. Settings
   shows when the last backup was. Service worker v11.
+
+### Pixel line graph
+- The Progress card on the main page has a **Line / Bars** switch (line is
+  the default). The line graph is real pixel art: drawn on a canvas at half
+  resolution (1 art pixel = 2 screen pixels) with a 2-pixel line in the
+  exercise colour, a dithered checkerboard fill, square dots (the last one
+  hollow), a gold star on the best workout and a dashed gold **record line**
+  that steps up at every new best. It shows the last 30 workouts (bars: 12),
+  reveals left to right in pixel steps, and you can tap or drag to inspect
+  any workout (dotted crosshair + tooltip). Service worker v12.
+- Roadmap for the next sessions written in section 8c.
 

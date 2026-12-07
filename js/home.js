@@ -92,7 +92,7 @@ const Home = (() => {
     const box = el("h-progress"); if(!box) return;
     box.innerHTML = "";
     const used = state.exercises.filter(ex => state.entries.some(e=>e.ex===ex.id));
-    box.appendChild(UI.h("div","h-title","Progress"));
+    box.appendChild(UI.h("div","h-title h-titlerow","<span>Progress</span>"));
     if(!used.length){ box.appendChild(UI.h("p","h-empty","Log your first set with the + button and your progress grows here.")); return; }
     let ex = used.find(x=>x.id===S().homeEx) || used[0];
     // exercise chips
@@ -114,8 +114,17 @@ const Home = (() => {
       seg.appendChild(b);
     });
     box.appendChild(seg);
-    // data: last 12 workouts with this exercise
-    const W = workouts(e=>e.ex===ex.id).slice(-12);
+    // chart type: pixel line (default, last 30 workouts) or bars (last 12)
+    const kind = S().homeChart==="bars" ? "bars" : "line";
+    const sw = UI.h("div","h-kind"); sw.setAttribute("role","radiogroup"); sw.setAttribute("aria-label","Chart type");
+    [["line","Line","M0 6L2 4L4 5L7 1"],["bars","Bars","M0 7V4H2V7M3 7V1H5V7M6 7V3H8V7"]].forEach(([k,l,d])=>{
+      const b = UI.h("button","h-kb", '<svg viewBox="0 0 8 8" aria-hidden="true"><path d="'+d+'"/></svg>'); b.type = "button";
+      b.setAttribute("role","radio"); b.setAttribute("aria-checked", k===kind); b.setAttribute("aria-label", l+" chart");
+      b.onclick = () => { S().homeChart = k; save(true); Juice.sfx("tap"); renderProgress(); };
+      sw.appendChild(b);
+    });
+    box.firstChild.appendChild(sw);
+    const W = workouts(e=>e.ex===ex.id).slice(kind==="line" ? -30 : -12);
     const pts = W.map(w => ({date:w.date, v:m.f(w.sets), n:w.sets.length}));
     const best = Math.max(...pts.map(p=>p.v)), last = pts[pts.length-1], first = pts[0];
     const head = UI.h("div","h-head");
@@ -123,6 +132,11 @@ const Home = (() => {
     head.innerHTML = '<div><span>Last workout</span><b>'+escapeHTML(m.fmt(last.v))+'</b></div><div><span>Best</span><b>'+escapeHTML(m.fmt(best))+'</b></div>'+
       (trend!=null ? '<div><span>Since '+escapeHTML(shortDate(first.date))+'</span><b>'+(trend>=0?"+":"−")+Math.abs(trend)+'%</b></div>' : '');
     box.appendChild(head);
+    if(kind==="line"){
+      box.appendChild(lineChart(ex, m, pts));
+      if(pts.length < 3) box.appendChild(UI.h("p","h-empty", "One dot per workout. A few more and you'll see the trend."));
+      return;
+    }
     // the bars
     const chart = UI.h("div","h-chart"); chart.style.setProperty("--c", ex.color);
     chart.setAttribute("role","img"); chart.setAttribute("aria-label", ex.name+", "+m.label.toLowerCase()+" per workout, last "+pts.length+": "+pts.map(p=>m.fmt(p.v)).join(", "));
@@ -149,6 +163,111 @@ const Home = (() => {
     chart.append(tip, bars, axis);
     box.appendChild(chart);
     if(pts.length < 3) box.appendChild(UI.h("p","h-empty", "One bar per workout. A few more and you'll see the trend."));
+  }
+
+  /* ---------- pixel line chart ----------
+     Drawn on a low-resolution canvas (1 art pixel = 2 css pixels) so it is
+     real pixel art: a 2-pixel line, a dithered fill, square dots, a gold
+     star on the best workout and a dashed gold "record line" that steps up
+     at every new best. Tap anywhere to inspect the nearest workout. */
+  function lineChart(ex, m, pts){
+    const wrap = UI.h("div","h-chart h-line");
+    wrap.setAttribute("role","img");
+    wrap.setAttribute("aria-label", ex.name+", "+m.label.toLowerCase()+" per workout, last "+pts.length+": "+pts.map(p=>m.fmt(p.v)).join(", "));
+    const cv = UI.h("canvas","px h-lc"), tip = UI.h("div","h-tip"); tip.hidden = true;
+    const labels = UI.h("div","h-ylab");
+    const axis = UI.h("div","h-axis", '<span>'+escapeHTML(shortDate(pts[0].date))+'</span><span>'+(pts.length>1 ? escapeHTML(shortDate(pts[pts.length-1].date)) : "")+'</span>');
+    wrap.append(tip, labels, cv, axis);
+    let sel = -1, geo = null, prog = 1;
+
+    function layout(){
+      const cssW = Math.max(200, wrap.clientWidth || 320), K = 2;
+      const Wd = Math.floor(cssW / K), Hd = 74;
+      cv.width = Wd; cv.height = Hd; cv.style.width = Wd*K+"px"; cv.style.height = Hd*K+"px";
+      const vals = pts.map(p=>p.v), hi = Math.max(...vals), lo0 = Math.min(...vals);
+      const span = Math.max(hi - lo0, hi*.1 || 1), lo = Math.max(0, lo0 - span*.25), top = hi + span*.12;
+      const L = 3, R = Wd - 5, T = 7, B = Hd - 4;
+      const X = i => pts.length===1 ? Math.round((L+R)/2) : Math.round(L + i*(R-L)/(pts.length-1));
+      const Y = v => Math.round(B - (v - lo)/(top - lo || 1)*(B - T));
+      geo = {Wd, Hd, K, L, R, T, B, X, Y, lo, top};
+      labels.innerHTML = '<span>'+escapeHTML(m.fmt(hi))+'</span><span>'+escapeHTML(m.fmt(lo))+'</span>';
+      labels.firstChild.style.top = (Y(hi)*K - 7)+"px"; labels.lastChild.style.top = (B*K - 7)+"px";
+    }
+    const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#888";
+    function draw(){
+      const {Wd, Hd, L, R, T, B, X, Y} = geo, g = cv.getContext("2d");
+      g.clearRect(0,0,Wd,Hd);
+      const px = (x,y,c) => { g.fillStyle = c; g.fillRect(x,y,1,1); };
+      const line = (x0,y0,x1,y1,f) => { // Bresenham
+        const dx = Math.abs(x1-x0), dy = -Math.abs(y1-y0), sx = x0<x1?1:-1, sy = y0<y1?1:-1; let e = dx+dy;
+        for(;;){ f(x0,y0); if(x0===x1 && y0===y1) break; const e2 = 2*e; if(e2>=dy){ e+=dy; x0+=sx; } if(e2<=dx){ e+=dx; y0+=sy; } }
+      };
+      const ink = css("--px-line"), rule = css("--rule"), col = ex.color, dark = Pixel.shade(col, -.35), gold = "#FFD23F";
+      // dotted grid: four rows
+      for(let k=0;k<4;k++){ const y = Math.round(T + k*(B-T)/3); for(let x=L; x<=R; x+=3) px(x, y, rule); }
+      const cut = Math.round(L + (R-L)*prog);                      // reveal animation
+      // the line path as y per column
+      const ys = new Array(Wd).fill(null);
+      for(let i=1;i<pts.length;i++) line(X(i-1),Y(pts[i-1].v),X(i),Y(pts[i].v),(x,y)=>{ if(ys[x]==null || y<ys[x]) ys[x] = y; });
+      if(pts.length===1) ys[X(0)] = Y(pts[0].v);
+      // dithered fill under the line (checkerboard = 50 % tone)
+      g.globalAlpha = .45;
+      for(let x=L; x<=Math.min(R,cut); x++) if(ys[x]!=null) for(let y=ys[x]+2; y<=B; y++) if((x+y)%2===0) px(x,y,col);
+      g.globalAlpha = 1;
+      // record line: running best, dashed gold, steps up at each new best
+      let best = -Infinity;
+      for(let i=0;i<pts.length;i++){
+        if(pts[i].v > best) best = pts[i].v;
+        const x0 = X(i), x1 = i<pts.length-1 ? X(i+1) : R, y = Y(best);
+        for(let x=x0; x<=Math.min(x1,cut); x++) if(x%4<2) px(x, y, gold);
+      }
+      // the line, 2 pixels thick (colour on top, darker underneath)
+      for(let i=1;i<pts.length;i++) line(X(i-1),Y(pts[i-1].v),X(i),Y(pts[i].v),(x,y)=>{ if(x<=cut){ px(x,y+1,dark); } });
+      for(let i=1;i<pts.length;i++) line(X(i-1),Y(pts[i-1].v),X(i),Y(pts[i].v),(x,y)=>{ if(x<=cut) px(x,y,col); });
+      // selection: dotted crosshair
+      if(sel>=0){ const x = X(sel); for(let y=T-4; y<=B; y+=2) px(x,y,ink); }
+      // dots (3×3 with outline), the best gets a gold star
+      const hi = Math.max(...pts.map(p=>p.v)), bi = pts.findIndex(p=>p.v===hi);
+      pts.forEach((p,i) => {
+        const x = X(i), y = Y(p.v); if(x>cut) return;
+        const big = i===sel || i===pts.length-1;
+        const r = big ? 2 : 1;
+        g.fillStyle = ink; g.fillRect(x-r-1, y-r-1, 2*r+3, 2*r+3);
+        g.fillStyle = i===pts.length-1 ? "#FFFFFF" : col; g.fillRect(x-r, y-r, 2*r+1, 2*r+1);
+        if(i===pts.length-1){ g.fillStyle = col; g.fillRect(x-r+1, y-r+1, 2*r-1, 2*r-1); }
+      });
+      if(bi>=0 && X(bi)<=cut){
+        const x = X(bi), y = Y(hi) - 5;
+        const star = ["..#..",".###.","#####",".###.","#.#.#"];
+        star.forEach((row,j)=>[...row].forEach((c,k)=>{ if(c==="#") px(x-2+k, y-4+j, gold); }));
+      }
+      // baseline
+      g.fillStyle = ink; g.fillRect(L-2, B+1, R-L+5, 2);
+    }
+    function pick(clientX){
+      const r = cv.getBoundingClientRect(), x = (clientX - r.left) / geo.K;
+      let bi = 0, bd = Infinity; pts.forEach((p,i)=>{ const d = Math.abs(geo.X(i) - x); if(d < bd){ bd = d; bi = i; } });
+      if(bi!==sel){ sel = bi; Juice.sfx("tick"); Juice.haptic("tap"); }
+      const p = pts[sel];
+      tip.innerHTML = '<b>'+escapeHTML(shortDate(p.date))+'</b> '+escapeHTML(m.fmt(p.v))+' <span>· '+p.n+' set'+(p.n>1?"s":"")+'</span>';
+      tip.hidden = false;
+      tip.style.left = Math.max(0, Math.min(wrap.clientWidth - 170, geo.X(sel)*geo.K - 85))+"px";
+      draw();
+    }
+    cv.addEventListener("pointerdown", ev => { cv.setPointerCapture(ev.pointerId); pick(ev.clientX); });
+    cv.addEventListener("pointermove", ev => { if(ev.buttons || ev.pointerType==="mouse") pick(ev.clientX); });
+    cv.dataset.noswipe = "1";
+    // draw once it's in the page (we need its width), then reveal left to right in pixel steps
+    requestAnimationFrame(() => {
+      layout();
+      if(Juice.reduced()){ prog = 1; draw(); return; }
+      const t0 = performance.now();
+      const step = now => { prog = Math.min(1, Math.floor((now - t0)/700*12)/12); draw(); if(prog < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+    let rw = 0;
+    new ResizeObserver(() => { if(!wrap.isConnected || !geo) return; const w = wrap.clientWidth; if(w!==rw){ rw = w; layout(); draw(); } }).observe(wrap);
+    return wrap;
   }
 
   /* ---------- recent workouts ---------- */

@@ -708,7 +708,9 @@ function backup(){
   fileSave(JSON.stringify({app:"ironlog", version:2, exported:new Date().toISOString(),
     settings:state.settings, exercises:state.exercises, entries:state.entries, sessions:state.sessions}, null, 1),
     "sporton-backup-"+todayISO()+".json", "application/json");
-  toast("Backup exported — pictures included");
+  state.settings.lastBackup = Date.now(); save(true);
+  toast("Backup saved to your downloads");
+  if(typeof Home!=="undefined") Home.renderNudge();
 }
 function restore(text){
   let d; try{ d = JSON.parse(text); }catch(e){ return toast("That file is not readable JSON"); }
@@ -830,7 +832,6 @@ function init(){
   $("importbtn").onclick = ()=>$("file-csv").click();
   $("file-csv").onchange = ev=>{ const f = ev.target.files[0]; if(!f) return;
     const r = new FileReader(); r.onload = ()=>importCSV(r.result); r.readAsText(f); ev.target.value=""; };
-  $("save").onclick = ()=>save(false);
   $("clear").onclick = ()=>{
     if(!state.entries.length) return toast("Nothing to clear");
     if(confirm("Delete all "+state.entries.length+" sets? Exercises and pictures stay. Export a backup first if you want a copy."))

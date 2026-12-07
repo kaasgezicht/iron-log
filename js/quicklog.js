@@ -553,7 +553,10 @@ const QL = (() => {
   }
 
   /* ---------- settings sheet ---------- */
-  function applyClassic(){ el("classic").classList.toggle("hidden", !classicOn()); }
+  function applyClassic(){
+    el("classic").classList.toggle("hidden", !classicOn());
+    document.querySelectorAll(".classic-only").forEach(x=>x.classList.toggle("hidden", !classicOn()));
+  }
   function applyIdle(){
     const on = Juice.fx().idle && !Juice.reduced();
     el("ql-plus").classList.toggle("breathe", on);
@@ -569,6 +572,7 @@ const QL = (() => {
     el("p-shake").checked = fx.shake;
     el("p-idle").checked = fx.idle;
     el("p-classic").checked = classicOn();
+    if(typeof Home!=="undefined") Home.syncBackupNote();
     el("p-tips").checked = S().coachTips!==false;
     el("p-voice").checked = S().coachVoice!==false;
     el("p-swears").checked = S().vikingSwears!==false;

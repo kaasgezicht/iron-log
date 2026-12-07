@@ -933,3 +933,21 @@ acknowledges that you've been feeling low for a while.)
   (maskable safe zone checked) and `apple-touch-icon.png` at whole-pixel
   scales. Service worker v10.
 
+### Pixel main page, classic mode, backup reminder
+- **Classic mode now hides all the old parts:** the log form and timers, the
+  old Progress chart, the History table. The Data card moved to
+  **Settings → Your data** (export/restore JSON, CSV, clear, bodyweight).
+- **Pixel main page** (`js/home.js`) under the + button:
+  - **Progress:** exercise chips with pixel icons, a metric toggle per
+    exercise type (kg moved / reps / heaviest; reps / best set / added kg;
+    time / longest set / heaviest / distance), last workout, best and change
+    since the first bar, and pixel bars (one per workout, last 12, in the
+    exercise colour, stepped grow animation). Tap a bar for date, value and
+    set count.
+  - **Recent workouts:** date, exercise dots, set count and mood before →
+    after; tap to see every set (with notes) and delete a wrong one.
+- **Backup reminder:** a pixel banner when you have sets that aren't backed
+  up and the last backup (or your first set) is 30+ days old. "Back up now"
+  downloads the JSON and remembers the date; "Later" waits a week. Settings
+  shows when the last backup was. Service worker v11.
+

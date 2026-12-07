@@ -41,6 +41,11 @@
   <div class="ql-week" id="ql-week"></div>
   <div class="ql-streak" id="ql-streak"></div>
 </section>
+<section class="home" id="home">
+  <div class="bk-nudge" id="bk-nudge" hidden></div>
+  <div class="hcard" id="h-progress"></div>
+  <div class="hcard" id="h-recent"></div>
+</section>
 <div class="grid2" id="classic">
   <section class="card">
     <span class="eyebrow"><span>Log a set</span><span id="exkind"></span></span>
@@ -96,8 +101,8 @@
   </section>
 </div>
 
-<section class="card">
-  <span class="eyebrow">Progress</span>
+<section class="card classic-only">
+  <span class="eyebrow">Progress (classic)</span>
   <div class="row">
     <div><span class="label">View</span>
       <select id="c-view">
@@ -152,31 +157,11 @@
   <div class="note" id="metricnote"></div>
 </section>
 
-<section class="card">
-  <span class="eyebrow">History</span>
+<section class="card classic-only">
+  <span class="eyebrow">History (classic)</span>
   <div id="history"></div>
 </section>
 
-<section class="card">
-  <span class="eyebrow">Data</span>
-  <div class="row">
-    <div style="flex:0 0 auto"><button id="backup">Export backup (JSON)</button></div>
-    <div style="flex:0 0 auto"><button id="restorebtn" class="ghost">Restore backup</button></div>
-    <div style="flex:0 0 auto"><button id="csv" class="ghost">Export CSV</button></div>
-    <div style="flex:0 0 auto"><button id="importbtn" class="ghost">Import CSV</button></div>
-    <div style="flex:0 0 auto"><button id="save" class="ghost">Save to browser</button></div>
-    <div style="flex:0 0 auto"><button id="clear" class="ghost">Clear sets</button></div>
-    <input type="file" id="file-csv" accept=".csv,text/csv" hidden>
-    <input type="file" id="file-json" accept=".json,application/json" hidden>
-  </div>
-  <div class="row" style="margin-top:12px">
-    <div style="flex:0 0 130px"><span class="label">Bodyweight kg</span><input id="bw" inputmode="decimal"></div>
-    <div style="flex:1 1 240px;padding-bottom:8px">
-      <label class="inline"><input type="checkbox" id="usebw"> Count bodyweight in load for bodyweight exercises</label>
-    </div>
-  </div>
-  <div class="note">The backup holds everything — sets, custom exercises, pictures and settings — and restores into any copy of this file. The CSV holds sets only, for spreadsheets.</div>
-</section>
 
 </div>
 
@@ -302,8 +287,28 @@
     <label class="prefrow"><span class="t">Confetti<em>Pixel confetti when you log</em></span><input type="checkbox" class="switch" id="p-confetti"></label>
     <label class="prefrow"><span class="t">Screen shake<em>Only for personal records</em></span><input type="checkbox" class="switch" id="p-shake"></label>
     <label class="prefrow"><span class="t">Idle animations<em><span class="coach-name">Pip</span> breathing, the + button bobbing</em></span><input type="checkbox" class="switch" id="p-idle"></label>
+    <div class="eyebrow prefsub">Your data</div>
+    <div class="prefnote" id="p-lastbackup"></div>
+    <div class="prefdata">
+  <div class="row">
+    <div style="flex:0 0 auto"><button id="backup">Export backup (JSON)</button></div>
+    <div style="flex:0 0 auto"><button id="restorebtn" class="ghost">Restore backup</button></div>
+    <div style="flex:0 0 auto"><button id="csv" class="ghost">Export CSV</button></div>
+    <div style="flex:0 0 auto"><button id="importbtn" class="ghost">Import CSV</button></div>
+        <div style="flex:0 0 auto"><button id="clear" class="ghost">Clear sets</button></div>
+    <input type="file" id="file-csv" accept=".csv,text/csv" hidden>
+    <input type="file" id="file-json" accept=".json,application/json" hidden>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <div style="flex:0 0 130px"><span class="label">Bodyweight kg</span><input id="bw" inputmode="decimal"></div>
+    <div style="flex:1 1 240px;padding-bottom:8px">
+      <label class="inline"><input type="checkbox" id="usebw"> Count bodyweight in load for bodyweight exercises</label>
+    </div>
+  </div>
+  <div class="note">The backup holds everything — sets, custom exercises, pictures and settings — and restores into any copy of this file. The CSV holds sets only, for spreadsheets.</div>
+    </div>
     <div class="eyebrow prefsub">Layout</div>
-    <label class="prefrow"><span class="t">Classic mode<em>Show the original log form and timers on the main page</em></span><input type="checkbox" class="switch" id="p-classic"></label>
+    <label class="prefrow"><span class="t">Classic mode<em>Also show the original log form, timers, chart and history table on the main page</em></span><input type="checkbox" class="switch" id="p-classic"></label>
     <div class="row" style="margin-top:14px"><div style="flex:0 0 auto"><button id="closeprefs">Done</button></div></div>
   </div>
 </div>
@@ -325,5 +330,6 @@
 <script src="js/flows/bodyweight.js"></script>
 <script src="js/flows/timed.js"></script>
 <script src="js/quicklog.js"></script>
+<script src="js/home.js"></script>
 </body>
 </html>

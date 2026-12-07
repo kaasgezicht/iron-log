@@ -1,0 +1,396 @@
+# Iron Log: "Quick Log" plan
+
+A big **+** button that opens a full-screen, game-like flow for logging a set.
+This document is the shared brief for every build session. Read it before you
+write code.
+
+---
+
+## 1. Design principles
+
+1. **One tap is the normal case.** When you open an exercise, its values are
+   already filled in from last time. Repeating last time's set is a win, and
+   logging it takes one tap: **LOG SET**.
+2. **Reward showing up, not the line going up.** The biggest celebrations go to
+   consistency: sessions this week, weeks in a row, total work ever done.
+   PRs are nice extras, not the main event.
+3. **Never punish.** Nothing turns red when you lift less. A missed week pauses
+   progress but doesn't reset it. Rest days count as part of the plan. Lower
+   numbers are shown in neutral colours.
+4. **Juicy but quick.** Every tap gets an answer in under 100 ms. Animations
+   last 150–400 ms and never block the next tap. You can always tap through a
+   celebration.
+5. **A game, not a spreadsheet.** Big numbers, steppers instead of text fields,
+   pixel-art objects that react to what you enter, sound and haptics
+   (all optional).
+6. **Comments are welcome but never required.** A one-tap "how did it feel"
+   rating, quick tag chips, and a pencil button for free text.
+
+---
+
+## 2. The storyboard
+
+### Frame 0: Main page
+
+```
+┌──────────────────────────────┐
+│ IRON LOG          ☾  ⚙       │
+│                              │
+│          ╔══════╗            │
+│          ║  ✚   ║  ← big pixel-art + button, gently "breathing"
+│          ╚══════╝            │
+│   ▣▣▣▢  3 of 4 this week     │  ← weekly ring/pips: consistency first
+│                              │
+│  (existing log form, timers, │
+│   chart, history stay below) │
+└──────────────────────────────┘
+```
+
+- The **+** is a chunky 8-bit button with a 2 px pixel shadow. It scales
+  gently (1.00 → 1.03) every 3 s while idle, which you can turn off.
+- Pressing it squishes it (scale 0.92, shadow disappears = "pressed in"),
+  plays a short blip and, on Android, a 10 ms vibration.
+
+### Frame 1: The dialog opens (the "portal")
+
+- The full-screen dialog **grows out of the + button** as a circle
+  (`clip-path: circle()` from the button's centre, 320 ms, spring easing).
+- The background dims. An **X** at the top right (large, 48 × 48 tap target)
+  closes it, and so do the phone's **back gesture** and **Esc**. On close the
+  dialog shrinks back into the button.
+
+### Frame 2: Choose your exercise ("pick your quest")
+
+```
+┌──────────────────────────────┐
+│ CHOOSE YOUR WORKOUT        ✕ │
+│                              │
+│ ┌──────────┐  ┌──────────┐   │
+│ │  ▟█▙     │  │  ┌┐  ┌┐  │   │  ← pixel sprite per exercise
+│ │  ███ KB  │  │  PUSH UP │   │
+│ │ last: 24 │  │ last: 15 │   │  ← tiny hint of last time
+│ │ kg × 15  │  │ reps  ✓  │   │  ← ✓ = already done today
+│ └──────────┘  └──────────┘   │
+│ ┌──────────┐  ┌──────────┐   │
+│ │ PULL UP  │  │ FARMER   │   │
+│ └──────────┘  └──────────┘   │
+│ ┌──────────┐                 │
+│ │ AB WHEEL │                 │
+│ └──────────┘                 │
+└──────────────────────────────┘
+```
+
+- The cards come in one after another, 30 ms apart, popping from 0.9 to 1.0.
+- Each card uses the exercise's own colour and a 16 × 16 pixel sprite.
+  Exercises you made yourself get a generic dumbbell sprite tinted in
+  their colour.
+- Cards for exercises already done today get a small ✓ badge, so you can see
+  at a glance what's left.
+
+### Frame 3: The slide
+
+- Tapping a card presses it in (squish), then the screen **slides sideways**.
+  The picker moves left and the input screen comes in from the right
+  (`translateX`, 380 ms, spring with a slight overshoot).
+- **Shared element:** the card's sprite flies into the input screen's header
+  (View Transitions API, with a fallback that animates its position directly
+  for browsers without it). This sells the feeling that you're "entering" the
+  exercise.
+- A **‹ back** arrow (or swiping right) slides back to the picker.
+- Quality rules: only `transform` and `opacity` are animated, `will-change` is
+  set on the moving track during the slide, and the frame rate is checked on
+  a mid-range Android phone.
+
+### Frame 4: Enter the set (depends on the flow type, see section 3)
+
+Every flow uses the same layout:
+
+```
+┌──────────────────────────────┐
+│ ‹  KETTLEBELL SWINGS       ✕ │
+│      ●●○○  set 3             │  ← set pips for today
+├──────────────────────────────┤
+│                              │
+│   [ pixel scene that reacts  │
+│     to the numbers below ]   │
+│                              │
+│   ┌─┐   24 kg   ┌─┐          │  ← big steppers
+│   │−│           │+│          │
+│   └─┘   15 reps └─┘          │
+│                              │
+│   😌  🙂  😤  🥵              │  ← how did it feel (optional)
+│   [tempo] [great form] [✎]   │  ← quick tags + free note
+│                              │
+│ ╔══════════════════════════╗ │
+│ ║        LOG SET  ✓        ║ │  ← huge, thumb zone
+│ ╚══════════════════════════╝ │
+└──────────────────────────────┘
+```
+
+Number input, not a spreadsheet:
+- **Big steppers.** Tap − or + for one step. Hold for auto-repeat that speeds
+  up. **Drag the number** sideways to scrub it like a dial, with a haptic
+  tick on each step.
+- Tapping the number itself opens the number keypad, for big jumps.
+- When a number changes, its digits **roll like an odometer**.
+- Sensible steps: kg goes up by 0.5/1/2/4 depending on the equipment
+  (default 1 kg, set per exercise), reps by 1, time by 5 s.
+- When the values differ from last time, a small "↺ same as last time" chip
+  appears that resets them.
+
+### Frame 5: Log it (the reward moment)
+
+When you tap **LOG SET**:
+1. The button squishes, blips and vibrates (0 ms).
+2. A **pixel confetti** burst comes out of the button, using the exercise's
+   colour and white, about 40 square particles with gravity, falling for
+   600 ms.
+3. The next **set pip** fills in with a pop: ●●●○.
+4. A floating "+360 kg moved" (or "+15 reps", "+0:45") rises and fades out.
+5. If it's a PR, a bigger but short moment: a small pixel trophy drops in with
+   a two-note chime, and the screen shakes once (shake is optional).
+   It never gets in the way of the next set.
+
+### Frame 6: Rest and the next set
+
+- The input screen turns into the **rest screen** right away. A pixel
+  hourglass or ring counts down the exercise's rest time, and a soft beep
+  plays at zero (optional).
+- The values for the next set are already filled in. Tapping **NEXT SET**
+  (or simply logging again) skips the rest.
+- While resting you can still add a feel rating or note to the set you just
+  logged. "It got heavy at the end" belongs to that set.
+- **DONE** goes to the session card (frame 7). **‹** goes back to pick a
+  different exercise in the same session.
+
+### Frame 7: The session card (when the dialog closes after logging)
+
+```
+┌──────────────────────────────┐
+│        ★ SESSION DONE ★      │
+│   [pixel character flexing]  │
+│                              │
+│   Kettlebell  4 sets  60 reps│
+│   Push ups    3 sets  45 reps│
+│                              │
+│   ▣▣▣▣  4 of 4 this week!    │  ← the main reward
+│   🔥 week 6 in a row          │
+│   Total moved ever: 12.4 t   │
+│   ≈ "two elephants" 🐘 (pixel)│  ← cumulative, so it always grows
+│                              │
+│   💡 Kettlebell felt easy     │  ← gentle, optional suggestion
+│      twice. Try 16 reps next │
+│      time? [sure] [not yet]  │
+│                              │
+│ ╔══════════════════════════╗ │
+│ ║          NICE            ║ │
+│ ╚══════════════════════════╝ │
+└──────────────────────────────┘
+```
+
+- The card counts up its numbers (0 → value in 600 ms, ease-out).
+- Now and then a **pixel sticker** drops in ("Rainy-day lifter",
+  "Early bird", "10 sessions"). These reward behaviour, are added to a sticker
+  book, and never take anything away.
+
+---
+
+## 3. The three flow types
+
+Each exercise is shown with exactly **one flow**, chosen from its existing
+settings:
+
+| Flow | Chosen when | Default exercises |
+|---|---|---|
+| **A. Weighted reps** | `type = reps` and not `bw` | Kettlebell swings |
+| **B. Bodyweight reps** | `type = reps` and `bw` | Push ups, Pull ups, Ab wheel |
+| **C. Timed / carry** | `type = time` or `weight_time` | Farmer walks (and planks etc.) |
+
+`uni` (left and right separately) is a **modifier** each flow supports, not a
+separate flow: the screen shows an **L | R** toggle and logs both sides as one set.
+
+### Flow A: Weighted reps (kg × reps)
+
+- **Pixel scene:** a pixel kettlebell or barbell. Its **size or plate count
+  grows as the kg goes up**, through tiers of sprites (for example
+  ≤8 / ≤16 / ≤24 / ≤32 / 32+ kg). The kg step makes the sprite bounce.
+- Two steppers: **kg** and **reps**.
+- Below the reps, little pixel blocks (one per rep) stack up as reps go up,
+  so you see the set build.
+- L/R: two rep steppers side by side with **L** and **R** badges.
+
+### Flow B: Bodyweight reps
+
+- **Pixel scene:** a small pixel character doing the movement
+  (2–3 frame sprite animation: push up, pull up, ab rollout).
+- **Rep counter mode (the fun part):** a giant number with a **TAP +1** area
+  that covers half the screen. Do a rep, tap the screen (or nose-tap it
+  during push ups!). Every tap makes the character do one rep and the number
+  pop. Long-press resets. The usual stepper is there too, if you prefer.
+- **Added weight** is hidden behind a small "+ add weight" chip (vest, belt).
+  Bodyweight-only stays clean.
+- With "count bodyweight" on, the floating text uses bodyweight for "+kg moved".
+
+### Flow C: Timed / carry
+
+- **Pixel scene:** a character carrying two weights, walking on a moving
+  pixel floor (parallax tiles) **while the stopwatch runs**, and standing
+  still when it stops.
+- A huge **START** button that becomes a huge **STOP**. The time is shown in
+  giant digits with hundredths.
+- **kg** stepper (for `weight_time`), optional **distance** (for `dist`
+  exercises) with steps of 5 m.
+- After STOP, the time can be adjusted with steppers (±5 s), then LOG SET.
+- A ghost marker shows **last time's duration**; when you pass it, a soft
+  "ding" plays (no pressure, just a cue).
+- L/R: "Next side" switches sides and the time keeps going per side,
+  reusing the existing stopwatch logic.
+- Optional: count down instead (the exercise's set seconds) and log
+  automatically when it ends.
+
+---
+
+## 4. Motivation system (without toxicity)
+
+| Mechanic | Why it helps | Guard rail |
+|---|---|---|
+| **Weekly goal** (default 3 sessions, adjustable) as 4 pixel pips | Consistency is the real driver | Measured per week, not per day: one missed day doesn't matter |
+| **Weeks-in-a-row streak** | Momentum | One free "skip week" per 4 weeks; a broken streak shows "best: 9 weeks", never a scolding |
+| **Cumulative totals** (kg moved, reps, minutes, metres) with fun comparisons ("a car", "climbed the Eiffel Tower") | They **only go up**, so consistency is rewarded even when intensity stays flat | |
+| **Feel rating** (😌 easy / 🙂 good / 😤 hard / 🥵 max) | Lets the app suggest progress **only when it's comfortable** | Optional |
+| **Gentle progression suggestions** (double progression: add reps first, then kg) | Slow, steady progress | Only after 2 sessions in a row rated "easy" or "good" at the same values; always "Try…?", with an easy "not yet"; never after a "max" rating; at most one suggestion per session |
+| **PR moments** | Fun extras | Small and short; no "you were weaker" messages |
+| **Stickers** for behaviour (early, 10th session, comeback after a break, wrote a note) | Small, unpredictable rewards | They never expire and are never taken away |
+| **Comeback welcome** after a 2+ week break: "Welcome back! Start light." | Removes shame, prevents injury | Suggests 80 % of last time's weight |
+
+Copy tone: warm, short, a bit silly. "Showed up. That's the hard part." Never
+"You missed…", "Don't lose your streak!" or red text.
+
+---
+
+## 5. Juice and side effects (all switchable)
+
+A new **Effects** section in settings, with all of these on by default except
+screen shake:
+
+- 🔊 **Sounds:** 8-bit blips made with the Web Audio API (square/triangle
+  waves, the existing `beep()` extended). No audio files, so it works offline.
+- 📳 **Haptics:** `navigator.vibrate` (Android Chrome).
+- 🎉 **Confetti:** pixel particles on a canvas overlay.
+- 🫨 **Screen shake:** on PRs only, 2 px, 150 ms.
+- 🕹️ **Idle animations:** the breathing + button and walking sprites.
+- `prefers-reduced-motion` turns off shake, confetti and idle animations and
+  replaces slides with a 120 ms fade.
+
+---
+
+## 6. Technical approach
+
+- **Stay offline and dependency-free.** No frameworks, CDNs or font files.
+  Everything is vanilla JS + CSS.
+- **Split the single file** (session 0), so the build sessions don't step on
+  each other:
+  ```
+  index.html          markup only
+  css/app.css         existing styles
+  css/quicklog.css    dialog, flows, pixel styles
+  js/app.js           existing logic (state, charts, history)
+  js/pixel.js         sprite engine: sprites written as strings of
+                      characters + a palette, drawn to <canvas> with
+                      image-rendering: pixelated, plus frame animation
+  js/juice.js         sound, haptics, confetti, shake, number roll,
+                      settings and reduced motion
+  js/quicklog.js      +, dialog, picker, slide, shared log/rest loop
+  js/flows/reps.js    Flow A
+  js/flows/bodyweight.js   Flow B
+  js/flows/timed.js   Flow C
+  js/motivation.js    weekly goal, streak, totals, suggestions, stickers
+  ```
+  Plain `<script>` files (or ES modules) that share the existing global
+  `state`/`commit()`/`save()`. Every new file is added to `ASSETS` in `sw.js`,
+  and `VERSION` is bumped on each release.
+- **Data model:** keep the existing entry shape so charts, history, CSV and
+  backups keep working. Only optional fields are added:
+  `feel` (1–4), `tags` (string array), and in settings `fx` (effect toggles),
+  `weeklyGoal`, `stickers`, `kgStep` per exercise. `normalizeEntry`/
+  `normalizeEx` and the CSV export/import are updated to keep them. Old
+  backups still load.
+- **Logging goes through the existing `commit()`**, so the history and chart
+  below update for free.
+- **Animation toolkit:** CSS `linear()` easing for springs (Chrome 113+, with a
+  cubic-bezier fallback), the Web Animations API for sequences, View
+  Transitions for the shared sprite, and `requestAnimationFrame` canvases for
+  particles and sprites.
+- **Back button:** opening the dialog calls `history.pushState`, and `popstate`
+  steps back (input → picker → closed). This matters in the installed app.
+- **Testing:** after each session, run a Playwright script that goes
+  + → pick → set values → log, checks that the entry is saved, screenshots
+  each frame (light and dark, phone size) and checks there are no console
+  errors.
+
+---
+
+## 7. Build sessions
+
+Each session is one focused coding session that ends in a working,
+deployable app. Each starts from this plan.
+
+### Session 0: Foundation and the portal
+- Split the file as in section 6, and check nothing changed visually.
+- `pixel.js` sprite engine + the + button sprite and the first exercise sprites.
+- `juice.js`: sounds, haptics, confetti, number roll, the Effects settings.
+- The **+ button**, the **full-screen dialog** (circle grow/shrink, X, Esc,
+  back gesture), the **exercise picker** grid (staggered entrance, ✓ today,
+  "last time" hint) and the **slide** to a placeholder input screen with a
+  shared-element sprite flight.
+- **Done when:** opening, picking, sliding back and forth and closing all
+  feel smooth on a phone, and nothing is logged yet.
+
+### Session 1: Flow A (weighted reps) + the shared log/rest loop
+- Stepper component (tap, hold to repeat, drag to scrub, keypad, odometer).
+- Feel rating, tag chips, note.
+- The **LOG SET** reward moment (frame 5), set pips, the **rest screen**
+  (frame 6) and the "next set" loop. These are shared by all flows.
+- The kettlebell sprite tiers.
+- **Done when:** a full kettlebell session (4 sets) can be logged in about 6
+  taps and shows up in the chart and history.
+
+### Session 2: Flow B (bodyweight reps)
+- The **TAP +1** rep counter with an animated pixel character
+  (push up / pull up / ab wheel animations).
+- "+ add weight" chip, L/R modifier for reps.
+- **Done when:** a push-up set can be counted by tapping during the set.
+
+### Session 3: Flow C (timed / carry)
+- Giant START/STOP stopwatch, walking character with a parallax floor,
+  ghost marker for last time, adjust after stop, distance, L/R sides,
+  optional countdown mode.
+- **Done when:** a farmer walk can be timed and logged without opening the
+  keyboard.
+
+### Session 4: Motivation layer
+- Weekly goal pips on the main page, weeks-in-a-row streak with a free skip,
+  cumulative totals with fun comparisons, the **session card** (frame 7),
+  gentle progression suggestions, PR detection, stickers and sticker book,
+  comeback welcome.
+- **Done when:** the session card shows correct numbers for sample data, and
+  the suggestion rules are covered by a small test.
+
+### Session 5: Polish (optional)
+- Accessibility (focus order, labels, screen reader text for sprites),
+  performance on a slow phone, sound balance, copy pass, final service worker
+  version bump.
+
+---
+
+## 8. Open questions (answer before session 0)
+
+See the summary in the chat, or the list below:
+
+1. Should the **old "Log a set" form** stay on the main page under the +, or
+   be hidden (behind "Classic mode") once quick log works?
+2. **Sound on by default**, or off until you switch it on?
+3. Pixel style: a **little character** that does the exercises, or **objects
+   only** (kettlebells, bars, plates)?
+4. **Weekly goal:** how many sessions per week feels right as a default?
+5. Mainly used on a **phone**, a **desktop**, or both?

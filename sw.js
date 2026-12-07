@@ -1,6 +1,6 @@
 /* Iron Log service worker: offline support.
    Bump VERSION whenever you change any file so clients pick up the new cache. */
-const VERSION = "iron-log-v2";
+const VERSION = "iron-log-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -14,6 +14,9 @@ const ASSETS = [
   "./js/pixel.js",
   "./js/juice.js",
   "./js/app.js",
+  "./js/flows/common.js",
+  "./js/session.js",
+  "./js/flows/weighted.js",
   "./js/quicklog.js"
 ];
 

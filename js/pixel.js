@@ -132,6 +132,25 @@ const Pixel = (() => {
         "..oSSssssssSSo..",
         "...oooooooooo..."
       ],
+      // profile, facing right. Eye: rows 9-10 cols 10-11. Mouth row 12 col 12.
+      side: [
+        ".......oo.......",
+        "......ohho......",
+        "....ooohhooo....",
+        "...ohhhhhhhhoo..",
+        "..ohhhhhhhhhhho.",
+        ".obbbbbbbbbbbbbo",
+        "obBBBBBBBBBBBBBo",
+        "obhhhhsssssssso.",
+        "ohhhhhsssssssso.",
+        "ohhhhoSssswesso.",
+        "ohhhhoSssseessso",
+        ".ohhhhossssssSo.",
+        ".ohhhhsccsssmso.",
+        "..oSSsssssssso..",
+        "...oSSSsssSSo...",
+        "....ooooooooo..."
+      ],
     },
     dims: { upper:4.2, fore:4, thigh:4.2, shin:4, torso:7, shoulderW:4.7, hipW:2.2, armR:1.5, legR:1.7, torsoR:3.6 }
   };
@@ -146,6 +165,23 @@ const Pixel = (() => {
       put(12,6,"mmmm"); put(13,7,"tt"); }
     if(face==="effort"){ put(10,4,"es"); put(10,10,"se"); put(11,4,"ee"); put(11,10,"ee"); put(12,6,"mmmm"); }
     if(face==="o"){ put(12,7,"mm"); put(13,7,"mm"); }
+    if(face==="sad"){ put(12,6,"smms"); put(13,5,"sm"); put(13,9,"ms"); put(9,3,"e"); put(9,12,"e"); }
+    if(face==="meh"){ put(10,4,"ss"); put(10,10,"ss"); put(11,4,"ee"); put(11,10,"ee"); put(12,6,"mmmm"); }
+    if(face==="dizzy"){ put(9,3,"ese"); put(10,3,"ses"); put(11,3,"ese"); put(9,10,"ese"); put(10,10,"ses"); put(11,10,"ese"); put(12,6,"smms"); put(13,6,"mssm"); }
+    return rows;
+  }
+  /* just the head, for faces in buttons */
+  function drawHead(canvas, face, m=PIP){
+    const b = new Buf(16,16); stamp(b, headRows(m, face), m.pal, 0, 0, false); paint(canvas, b);
+  }
+  function sideRows(m, face){
+    const rows = m.head.side.slice();
+    const put = (r, col, str) => { rows[r] = rows[r].slice(0,col) + str + rows[r].slice(col+str.length); };
+    // eye: rows 9-10, cols 10-11. mouth: row 12, col 12
+    if(face==="blink"){ put(9,10,"ss"); put(10,10,"ee"); }
+    if(face==="happy"){ put(9,10,"ee"); put(10,9,"esse"); put(12,11,"mm"); put(13,11,"t"); }
+    if(face==="effort"){ put(9,10,"ee"); put(10,10,"ss"); put(12,11,"mm"); }
+    if(face==="o"){ put(12,12,"m"); put(13,11,"m"); }
     return rows;
   }
 
@@ -196,18 +232,93 @@ const Pixel = (() => {
       (x,y,inf,e)=> e.edge?P.shirtD:P.shirt, o);
     // arms (drawn after torso so they overlap it)
     [[-1,shLX,pose.la,pose.le],[1,shRX,pose.ra,pose.re]].forEach(([side,sx,a,eb])=>{
-      const [ex,ey,hx,hy] = limb(sx, shY, side, a||0, eb||0, D.upper, D.fore);
+      // fk < 1 foreshortens the forearm (pointing toward the viewer, e.g. mid-curl)
+      const [ex,ey,hx,hy] = limb(sx, shY, side, a||0, eb||0, D.upper, D.fore*(pose.fk==null?1:pose.fk));
       part(b, [
         {x1:sx,y1:shY,x2:ex,y2:ey,r:D.armR+.25},
         {x1:ex,y1:ey,x2:hx,y2:hy,r:D.armR},
         {x1:hx,y1:hy,r:D.armR+.35,z:1}
       ], (x,y,inf,e)=> inf.s===0 && inf.t<.6 ? (e.edge?P.shirtD:P.shirt) : (e.edge?P.S:P.s), o);
       if(pose.hold) pose.hold(b, hx, hy, side);
+      if(pose.db){
+        part(b, [{x1:hx-1.8,y1:hy+.3,x2:hx+1.8,y2:hy+.3,r:.6}], (x,y,inf,e)=> e.edge?IRON:IRONL, o);
+        part(b, [{x1:hx-2,y1:hy-.4,x2:hx-2,y2:hy+1,r:1.1},{x1:hx+2,y1:hy-.4,x2:hx+2,y2:hy+1,r:1.1}],
+          (x,y,inf,e)=> e.top ? IRONH : e.edge ? IRON : IRONL, o);
+      }
     });
     // head
     const rows = headRows(m, pose.face||"normal");
     stamp(b, rows, P, neckX - 8 + (pose.hx||0), neckY - rows.length + 2.5 + (pose.hy||0), false);
     return {neckX, neckY};
+  }
+
+  /* --- side view rig (facing right) ---
+     Angles in degrees, world frame: 0 = pointing straight down, + = forward (to the right).
+     Pose: x,y hip; lean (torso, + = forward); na/ne near arm + elbow flex; fa/fe far arm;
+     nf/ff feet {x,y} (knees are solved with IK so feet stay planted);
+     kb: kettlebell radius (drawn in both hands); face; hx/hy head offset. */
+  const DEG = Math.PI/180;
+  function ik(ax,ay,bx,by,l1,l2,bendFwd){
+    let dx=bx-ax, dy=by-ay, d=Math.hypot(dx,dy);
+    const max = l1+l2-0.05; if(d>max){ bx = ax+dx/d*max; by = ay+dy/d*max; dx=bx-ax; dy=by-ay; d=max; }
+    const a = Math.acos(Math.max(-1,Math.min(1,(l1*l1+d*d-l2*l2)/(2*l1*d))));
+    const base = Math.atan2(dy,dx), s = bendFwd ? -1 : 1;
+    const kx = ax+Math.cos(base+s*a)*l1, ky = ay+Math.sin(base+s*a)*l1;
+    return [kx,ky,bx,by];
+  }
+  const darkPal = {};
+  function farPal(P){ if(!darkPal[P.s]){ const d={}; for(const k in P) d[k] = k==="o"?P.o:shade(P[k],-.16); darkPal[P.s]=d; } return darkPal[P.s]; }
+
+  function drawSide(b, pose, m=PIP){
+    const P = m.pal, D = m.dims, o = P.o, F = farPal(P);
+    const hipX = pose.x, hipY = pose.y, lean = (pose.lean||0)*DEG;
+    const tl = D.torso*0.95;
+    const neckX = hipX + Math.sin(lean)*tl, neckY = hipY - Math.cos(lean)*tl;
+    const shX = neckX - Math.sin(lean)*1.6, shY = neckY + Math.cos(lean)*1.6;
+    const nf = pose.nf || {x:hipX+.5, y:hipY+8}, ff = pose.ff || {x:hipX-.8, y:hipY+8};
+
+    const leg = (foot, C) => {
+      const hx = hipX, hy = hipY + .4;
+      const [kx,ky,ax,ay] = ik(hx,hy,foot.x,foot.y,D.thigh,D.shin,true);
+      part(b, [{x1:hx,y1:hy,x2:kx,y2:ky,r:D.legR+.1},{x1:kx,y1:ky,x2:ax,y2:ay,r:D.legR-.2}],
+        (x,y,inf,e)=> inf.s===0 && inf.t<.55 ? (e.edge?C.shortsD:C.shorts) : (e.edge?C.S:C.s), o);
+      part(b, [{x1:ax-.4,y1:ay+.5,x2:ax+1.9,y2:ay+.7,r:1.35}],
+        (x,y,inf,e)=> y>=Math.round(ay+1.6) ? C.sole : (e.edge?C.shoeD:C.shoe), o);
+    };
+    const arm = (a, eb, C, len=1) => {
+      const r1 = a*DEG, r2 = (a+(eb||0))*DEG;
+      const ex = shX + Math.sin(r1)*D.upper*len, ey = shY + Math.cos(r1)*D.upper*len;
+      const hx = ex + Math.sin(r2)*D.fore*len, hy = ey + Math.cos(r2)*D.fore*len;
+      part(b, [{x1:shX,y1:shY,x2:ex,y2:ey,r:D.armR+.25},{x1:ex,y1:ey,x2:hx,y2:hy,r:D.armR},{x1:hx,y1:hy,r:D.armR+.35,z:1}],
+        (x,y,inf,e)=> inf.s===0 && inf.t<.6 ? (e.edge?C.shirtD:C.shirt) : (e.edge?C.S:C.s), o);
+      return [hx,hy,r2];
+    };
+    leg(ff, F);
+    if(pose.fa!=null) arm(pose.fa, pose.fe, F);
+    part(b, [{x1:hipX-.3,y1:hipY-.2,x2:hipX+.6,y2:hipY-.2,r:2.6}], (x,y,inf,e)=> e.edge?P.shortsD:P.shorts, o);
+    part(b, [{x1:hipX+Math.sin(lean)*1.4,y1:hipY-Math.cos(lean)*1.4,x2:neckX,y2:neckY+Math.cos(lean)*1.1,r:3.4}],
+      (x,y,inf,e)=> e.edge?P.shirtD:P.shirt, o);
+    // the head follows the line of the spine, so a hip hinge reads clearly
+    const rows = sideRows(m, pose.face||"normal");
+    const hcx = neckX + Math.sin(lean)*4.6, hcy = neckY - Math.cos(lean)*4.6;
+    stamp(b, rows, P, hcx - 7.5 + (pose.hx||0), hcy - 8.4 + (pose.hy||0), false);
+    // arms + bell pass between the legs in a hike: then the near leg covers them
+    const inner = (pose.inner||0) >= .5;
+    if(!inner) leg(nf, P);
+    if(pose.kb){
+      // the bell hangs from the hands along the line of the arms
+      const r2 = (pose.na + (pose.ne||0))*DEG;
+      const hx = shX + Math.sin(pose.na*DEG)*D.upper + Math.sin(r2)*D.fore, hy = shY + Math.cos(pose.na*DEG)*D.upper + Math.cos(r2)*D.fore;
+      // swinging: the bell follows the arms; held still (kbDown) it hangs straight down
+      const bd = pose.kbDown!=null ? lerp(r2, 0, pose.kbDown) : r2;
+      const ux = Math.sin(bd), uy = Math.cos(bd), R = pose.kb;
+      const cx = hx + ux*(R+1.2), cy = hy + uy*(R+1.2);
+      part(b, [{x1:hx-uy*1.2,y1:hy+ux*1.2,x2:hx+uy*1.2,y2:hy-ux*1.2,r:.9},{x1:hx+ux*.4,y1:hy+uy*.4,x2:cx,y2:cy,r:R*.55}],
+        (x,y,inf,e)=> e.edge?IRON:IRONL, o);
+      part(b, [{x1:cx,y1:cy,r:R}], (x,y,inf,e)=> e.top ? IRONH : e.edge ? IRON : IRONL, o);
+    }
+    if(pose.na!=null) arm(pose.na, pose.ne, P);
+    if(inner) leg(nf, P);
   }
 
   /* --- animation clips: keyframes {t (0-1), pose}; looped --- */
@@ -221,13 +332,34 @@ const Pixel = (() => {
     const t = clip.linear ? (phase-A.t)/span : ease((phase-A.t)/span);
     const p = {};
     for(const key in A.p){ const a=A.p[key], bb=B.p[key];
-      p[key] = typeof a==="number" && typeof bb==="number" ? lerp(a,bb,t) : (t<.5?a:bb); }
+      if(typeof a==="number" && typeof bb==="number") p[key] = lerp(a,bb,t);
+      else if(a && bb && typeof a==="object") p[key] = {x:lerp(a.x,bb.x,t), y:lerp(a.y,bb.y,t)};
+      else p[key] = t<.5?a:bb; }
     return p;
   }
 
   const STAND = {x:15,y:27,lean:0,la:6,le:4,ra:6,re:4,ll:4,lk:0,rl:4,rk:0,hy:0,face:"normal"};
   const pose = o => Object.assign({}, STAND, o);
+  const SIDE = {view:"side", x:18, y:27, lean:2, na:4, ne:4, fa:2, fe:4, nf:{x:18.6,y:35}, ff:{x:17.2,y:35}, face:"normal"};
+  const side = o => Object.assign({}, SIDE, o);
   const CLIPS = {
+    dbHold: {dur:1800, keys:[{t:0,p:pose({x:20,la:12,ra:12,le:2,re:2,db:1})},{t:.5,p:pose({x:20,y:27.5,la:13,ra:13,le:4,re:4,db:1,hy:.4})}]},
+    dbCurl: {dur:1100, keys:[
+      {t:0,  p:pose({x:20,la:12,ra:12,le:2,re:2,fk:1,db:1})},
+      {t:.2, p:pose({x:20,la:10,ra:10,le:-10,re:-10,fk:.2,db:1,face:"effort"})},
+      {t:.42,p:pose({x:20,la:8,ra:8,le:-172,re:-172,fk:.9,db:1,face:"effort"})},
+      {t:.56,p:pose({x:20,la:8,ra:8,le:-174,re:-174,fk:.9,db:1,face:"effort"})},
+      {t:.78,p:pose({x:20,la:10,ra:10,le:-10,re:-10,fk:.2,db:1})}]},
+    kbHold: {dur:1800, keys:[{t:0,p:side({kb:3, na:10, fa:10, ne:62, fe:62, kbDown:1})},{t:.5,p:side({kb:3, y:27.4, na:11, fa:11, ne:60, fe:60, kbDown:1, hy:.3})}]},
+    // Hardstyle swing: hike (hips back, shins vertical-ish, bell behind the knees) → hip snap →
+    // float at chest height with straight arms → let it fall back into the hinge.
+    kbSwing: {dur:1150, keys:[
+      {t:0,   p:side({x:14.2, y:28.6, lean:64, na:-24, ne:0, fa:-24, fe:0, kb:3, face:"effort", inner:1})},
+      {t:.24, p:side({x:16.4, y:27.6, lean:30, na:22, ne:0, fa:22, fe:0, kb:3, face:"effort", inner:0})},
+      {t:.40, p:side({x:18.4, y:26.9, lean:-4, na:80, ne:0, fa:80, fe:0, kb:3, face:"normal"})},
+      {t:.52, p:side({x:18.4, y:26.9, lean:-3, na:92, ne:0, fa:92, fe:0, kb:3, face:"o"})},
+      {t:.72, p:side({x:17.6, y:27.1, lean:6, na:38, ne:0, fa:38, fe:0, kb:3, face:"normal"})},
+      {t:.88, p:side({x:15.4, y:28.1, lean:42, na:-6, ne:0, fa:-6, fe:0, kb:3, face:"effort", inner:1})}]},
     idle:  {dur:1800, keys:[{t:0,p:pose({})},{t:.5,p:pose({y:27.6,la:8,ra:8,le:8,re:8,hy:.4})}]},
     wave:  {dur:900, keys:[
       {t:0,  p:pose({ra:150,re:-30,la:10,lean:-2})},
@@ -307,28 +439,35 @@ const Pixel = (() => {
 
   /* mascot(canvas, {clip, fps, blink}) → controller with .play(name, {once, then}) */
   function mascot(canvas, opts={}){
-    const W = 30, H = 38;
-    const ctl = {canvas, clip: opts.clip||"idle", start: performance.now(), fps: opts.fps||12,
+    const W = opts.w||30, H = opts.h||38;
+    const ctl = {canvas, face: null, clip: opts.clip||"idle", kb: opts.kb||0, dx: opts.dx||0, onLoop: null, loopN: 0, start: performance.now(), fps: opts.fps||12,
       lastFrame:-1, nextBlink: performance.now()+1500+Math.random()*2500, blinkUntil:0, once:null,
       still: !!opts.still};
     ctl.play = (name, o={}) => { ctl.clip = name; ctl.start = performance.now(); ctl.once = o.once ? (o.then||"idle") : null;
-      ctl.lastFrame = -1; ctl.loops = o.loops||1; kick(); return ctl; };
+      ctl.lastFrame = -1; ctl.loops = o.loops||1; ctl.loopN = 0; kick(); return ctl; };
+    ctl.redraw = () => { ctl.lastFrame = -1; kick(); };
     ctl.tick = now => {
       const clip = CLIPS[ctl.clip] || CLIPS.idle;
       let el = now - ctl.start;
+      const n = Math.floor(el/clip.dur);
+      if(n!==ctl.loopN){ ctl.loopN = n; if(ctl.onLoop) ctl.onLoop(n); }
       if(ctl.once && el >= clip.dur*ctl.loops){ ctl.play(ctl.once); el = 0; return; }
       const reduce = typeof Juice!=="undefined" && Juice.reduced();
       const frame = Math.floor(el / (1000/ctl.fps));
       if(now > ctl.nextBlink){ ctl.blinkUntil = now + 130; ctl.nextBlink = now + 2200 + Math.random()*3200; }
       const blinking = now < ctl.blinkUntil;
-      const key = frame + (blinking?"b":"");
+      const key = frame + (blinking?"b":"") + (ctl.face||"");
       if(key===ctl.lastFrame) return;
       ctl.lastFrame = key;
       const phase = (ctl.still || (reduce && ctl.clip==="idle")) ? 0 : (el % clip.dur) / clip.dur;
       const p = samplePose(clip, Math.floor(phase*clip.dur/(1000/ctl.fps))*(1000/ctl.fps)/clip.dur);
+      if(ctl.face && (p.face==="normal" || p.face==="happy")) p.face = ctl.face;
       if(blinking && p.face==="normal") p.face = "blink";
       const b = new Buf(W,H);
-      drawMascot(b, p);
+      if(p.kb && ctl.kb) p.kb = ctl.kb;
+      p.x += ctl.dx;
+      if(p.view==="side"){ if(p.nf) p.nf = {x:p.nf.x+ctl.dx, y:p.nf.y}; if(p.ff) p.ff = {x:p.ff.x+ctl.dx, y:p.ff.y}; drawSide(b, p); }
+      else drawMascot(b, p);
       paint(canvas, b);
     };
     live.add(ctl); kick();
@@ -337,5 +476,5 @@ const Pixel = (() => {
 
   function drawIcon(canvas, ex){ paint(canvas, icon(iconFor(ex), ex.color)); }
 
-  return {Buf, part, stamp, paint, shade, icon, iconFor, drawIcon, mascot, drawMascot, CLIPS, PIP, pose, samplePose};
+  return {Buf, part, stamp, paint, shade, icon, iconFor, drawIcon, drawHead, mascot, drawMascot, drawSide, CLIPS, PIP, pose, side, samplePose};
 })();

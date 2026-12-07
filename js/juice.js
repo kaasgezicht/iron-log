@@ -77,13 +77,19 @@ const Juice = (() => {
     tick:   ()=>tone(1400, 0, .015, "square", .02),
     yay:    ()=>{ [523,659,784,1046].forEach((f,i)=>tone(f, i*.07, .12, "square", .045)); tone(1568,.3,.25,"triangle",.06); },
     pop:    ()=>tone(300, 0, .09, "triangle", .08, 900),
+    log:    ()=>{ tone(196,0,.06,"square",.05); [523,784,1046].forEach((f,i)=>tone(f,.05+i*.06,.1,"square",.045)); },
+    ready:  ()=>{ tone(784,0,.08,"triangle",.07); tone(1046,.1,.14,"triangle",.07); },
+    whoosh: ()=>tone(900, 0, .12, "triangle", .03, 240),
   };
   function sfx(name){ if(!audio() || !SOUNDS[name]) return; try{ SOUNDS[name](); }catch(e){} }
+  /* a single pitched blip, e.g. rising with a value */
+  function note(freq, len=.06, type="square", vol=.04){ if(!audio()) return; try{ tone(freq, 0, len, type, vol); }catch(e){} }
 
   /* ---------- haptics: kept subtle on purpose ---------- */
   const BUZZ = {tap:5, select:8, pick:10, success:[8,50,12], alarm:[25,70,25]};
   function haptic(kind="tap"){
     if(!fx().haptics || !navigator.vibrate) return;
+    if(navigator.userActivation && !navigator.userActivation.hasBeenActive) return; // browsers block it before the first tap
     try{ navigator.vibrate(BUZZ[kind]||BUZZ.tap); }catch(e){}
   }
 
@@ -145,5 +151,5 @@ const Juice = (() => {
     requestAnimationFrame(f);
   }
 
-  return {fx, reduced, SPRINGS, anim, sfx, haptic, confetti, shake, press, countTo};
+  return {fx, reduced, SPRINGS, anim, sfx, note, haptic, confetti, shake, press, countTo};
 })();

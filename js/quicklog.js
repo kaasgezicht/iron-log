@@ -10,8 +10,8 @@ const QL = (() => {
   const S = () => state.settings;
 
   /* ---------- settings defaults (saved automatically) ---------- */
-  // Classic mode stays on until the quick-log flows can log sets (session 1 flips this default).
-  const CLASSIC_DEFAULT = true;
+  // Classic mode (the original form + timers) is off by default; it stays a toggle in Settings.
+  const CLASSIC_DEFAULT = false;
   const classicOn = () => S().classic ?? CLASSIC_DEFAULT;
   const goal = () => S().weeklyGoal || 2;
 
@@ -73,9 +73,12 @@ const QL = (() => {
     return "Goal already done. Extra credit!";
   }
 
-  /* ---------- open / close the dialog ---------- */
+  /* ---------- the dialog: four panels on one sliding track ----------
+     mood (check-in) · pick · input · finish (check-out)  */
+  const VIEWS = ["mood","pick","input","finish"];
+  const PANEL = {mood:"ql-mood", pick:"ql-pick", input:"ql-input", finish:"ql-finish"};
   const dlg = () => el("ql");
-  let isOpen = false, onInput = false, current = null, busy = false;
+  let isOpen = false, view = null, current = null, busy = false, thenStart = false;
   let pickMascot = null, heroMascot = null, closeAnim = null, swipeFrom = null;
 
   function origin(){
@@ -85,33 +88,47 @@ const QL = (() => {
     return {x, y, R: Math.hypot(Math.max(x, innerWidth-x), Math.max(y, innerHeight-y)) + 20};
   }
 
-  function open(){
+  /* --- sessions --- */
+  const session = () => { const s = Sessions.open(); return s && !Sessions.isStale(s) ? s : null; };
+  const needAfter = () => { const s = Sessions.open(); return !!(s && Sessions.setsOf(s).length && s.after==null); };
+  function ensureSession(){ return session() || Sessions.start(null); }
+
+  function activePanel(v){
+    VIEWS.forEach(k=>{ const p = el(PANEL[k]); p.inert = k!==v; p.setAttribute("aria-hidden", k!==v); });
+  }
+  function setTrack(v, animate, fromPx){
+    const t = el("ql-track"), i = VIEWS.indexOf(v), to = `translateX(${-i*25}%)`;
+    const prevI = VIEWS.indexOf(view);
+    view = v; activePanel(v);
+    if(!animate || prevI<0){ t.style.transform = to; return Promise.resolve(); }
+    const from = fromPx!=null ? `translateX(${fromPx}px)` : `translateX(${-prevI*25}%)`;
+    t.style.transform = to; t.classList.add("moving");
+    const a = Juice.anim(t, [{transform:from},{transform:to}], "snappy");
+    return a.finished.catch(()=>{}).then(()=>t.classList.remove("moving"));
+  }
+
+  function open(opts={}){
     if(isOpen) return;
-    isOpen = true; onInput = false; current = null;
-    Juice.sfx("open"); Juice.haptic("pick");
-    renderPicker();
-    setTrack(0, false); activePanel("pick");
+    isOpen = true; current = null; thenStart = false;
+    if(!opts.auto){ Juice.sfx("open"); Juice.haptic("pick"); }
     const d = dlg(); if(closeAnim){ closeAnim.cancel(); closeAnim = null; } d.hidden = false;
     document.documentElement.style.overflow = "hidden";
-    history.pushState({ql:1}, "");
+    history.pushState({v:"pick", d:1}, "");
+    view = null;
+    // where do we start?
+    const stale = Sessions.stalePending();
+    if(stale){ renderFinish(stale, true); setTrack("finish", false); thenStart = !opts.auto; }
+    else if(session()){ renderPicker(); setTrack("pick", false); introPicker(); }
+    else { renderMood(); setTrack("mood", false); }
     const o = origin();
-    Juice.anim(d, [{clipPath:`circle(0px at ${o.x}px ${o.y}px)`},{clipPath:`circle(${o.R}px at ${o.x}px ${o.y}px)`}], "soft");
-    // staggered card entrance
-    [...el("ql-grid").children].forEach((c,i)=>{
-      Juice.anim(c, [{opacity:0, transform:"translateY(18px) scale(.9)"},{opacity:1, transform:"none"}], "bouncy",
-        {delay: 90 + i*40, fill:"backwards"});
-    });
-    const bub = el("ql-bubble");
-    Juice.anim(bub, [{opacity:0, transform:"scale(.6)"},{opacity:1, transform:"none"}], "bouncy", {delay:220, fill:"backwards"});
-    pickMascot = pickMascot || Pixel.mascot(el("ql-mascot"), {still: !Juice.fx().idle});
-    pickMascot.still = !Juice.fx().idle;
-    pickMascot.play("wave", {once:true, loops:2});
+    if(opts.auto) Juice.anim(d, [{opacity:0, transform:"scale(1.04)"},{opacity:1, transform:"none"}], "soft");
+    else Juice.anim(d, [{clipPath:`circle(0px at ${o.x}px ${o.y}px)`},{clipPath:`circle(${o.R}px at ${o.x}px ${o.y}px)`}], "soft");
     setTimeout(()=>el("ql-x").focus({preventScroll:true}), 50);
   }
 
   function close(){
     if(!isOpen) return;
-    isOpen = false; onInput = false;
+    isOpen = false;
     Juice.sfx("close"); Juice.haptic("tap");
     const d = dlg(), o = origin();
     const a = closeAnim = Juice.anim(d, [{clipPath:`circle(${o.R}px at ${o.x}px ${o.y}px)`},{clipPath:`circle(0px at ${o.x}px ${o.y}px)`}], "snappy", {fill:"forwards"});
@@ -121,18 +138,63 @@ const QL = (() => {
     el("ql-plus").focus({preventScroll:true});
   }
 
-  /* All closing/back actions go through history, so the phone's back gesture works too. */
-  let depth = 0;
-  function requestClose(){ if(depth>0) history.go(-depth); else close(); }
-  function requestBack(){ if(onInput) history.back(); }
+  /* All navigation goes through history, so the phone's back gesture works too.
+     Entries: {v: view to show, d: how many entries we pushed}. */
+  const depth = () => (history.state && history.state.d) || 0;
+  function requestClose(){
+    if(needAfter() && view!=="finish"){ goFinish(); return; }   // ask how they feel before leaving
+    const d = depth(); if(d>0) history.go(-d); else close();
+  }
+  function requestBack(){ history.back(); }
   addEventListener("popstate", ev=>{
-    const lvl = (ev.state && ev.state.ql) || 0;
-    depth = lvl;
-    if(lvl < 1){ close(); return; }
-    if(lvl < 2 && onInput){ slideBack(swipeFrom); swipeFrom = null; }
+    if(!isOpen) return;
+    const st = ev.state;
+    if(!st || !st.v){
+      if(needAfter() && view!=="finish"){ history.pushState({v:"finish", d:1}, ""); goFinish(true); return; }
+      close(); return;
+    }
+    if(st.v==="pick" && (view==="input" || view==="finish")){ backToPicker(swipeFrom); swipeFrom = null; }
   });
 
+  /* ---------- mood check-in (start) ---------- */
+  function renderMood(){
+    const body = el("ql-moodbody"); body.innerHTML = "";
+    const cv = UI.h("canvas","px big"); cv.setAttribute("aria-hidden","true");
+    const q = UI.h("div","ql-title center","How are you feeling<br>mentally right now?");
+    const sub = UI.h("div","ql-sub center","1 = really rough · 10 = amazing. No wrong answers.");
+    const lbl = UI.h("div","mood-lbl","&nbsp;");
+    const go = UI.h("button","pxbtn ql-wide primary",'<span class="face">Let\'s train →</span>'); go.disabled = true;
+    const skip = UI.h("button","linkbtn","Skip for today");
+    const m = Pixel.mascot(cv, {still: !Juice.fx().idle});
+    m.play("wave", {once:true, loops:2});
+    const pk = Mood.picker({onPick:v=>{
+      lbl.textContent = Mood.LABELS[v]; lbl.style.color = Mood.COLORS[v-1];
+      m.face = Mood.face(v); m.redraw();
+      if(v>=8) m.play("cheer", {once:true});
+      go.disabled = false;
+    }});
+    go.onclick = () => { Sessions.start(pk.get()); Juice.press(go, "select", "success"); toPicker(); };
+    skip.onclick = () => { Sessions.start(null); Juice.sfx("tap"); toPicker(); };
+    body.append(cv, q, sub, pk.el, lbl, go, skip);
+    [...body.children].forEach((c,i)=>Juice.anim(c,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],"bouncy",{delay:120+i*45,fill:"backwards"}));
+  }
+  function toPicker(){
+    renderPicker();
+    setTrack("pick", true);
+    introPicker();
+  }
+
   /* ---------- picker ---------- */
+  function introPicker(){
+    [...el("ql-grid").children].forEach((c,i)=>{
+      Juice.anim(c, [{opacity:0, transform:"translateY(18px) scale(.9)"},{opacity:1, transform:"none"}], "bouncy",
+        {delay: 90 + i*40, fill:"backwards"});
+    });
+    Juice.anim(el("ql-bubble"), [{opacity:0, transform:"scale(.6)"},{opacity:1, transform:"none"}], "bouncy", {delay:220, fill:"backwards"});
+    pickMascot = pickMascot || Pixel.mascot(el("ql-mascot"), {still: !Juice.fx().idle});
+    pickMascot.still = !Juice.fx().idle;
+    pickMascot.play("wave", {once:true, loops:2});
+  }
   function renderPicker(){
     el("ql-bubble").textContent = bubbleText();
     const grid = el("ql-grid"); grid.innerHTML = "";
@@ -152,28 +214,12 @@ const QL = (() => {
       b.onclick = () => pick(ex, b);
       grid.appendChild(b);
     });
-  }
-
-  function activePanel(which){
-    const pick = el("ql-pick"), inp = el("ql-input");
-    pick.inert = which!=="pick"; inp.inert = which!=="input";
-    pick.setAttribute("aria-hidden", which!=="pick"); inp.setAttribute("aria-hidden", which!=="input");
-  }
-
-  /* ---------- slide between panels ---------- */
-  let trackX = 0; // 0 = picker, 1 = input
-  function setTrack(pos, animate, fromPx){
-    const t = el("ql-track"), to = `translateX(${-pos*50}%)`;
-    trackX = pos;
-    if(!animate){ t.style.transform = to; return Promise.resolve(); }
-    const from = fromPx!=null ? `translateX(${fromPx}px)` : `translateX(${-(1-pos)*50}%)`;
-    t.style.transform = to; t.classList.add("moving");
-    const a = Juice.anim(t, [{transform:from},{transform:to}], "snappy");
-    return a.finished.catch(()=>{}).then(()=>t.classList.remove("moving"));
+    const fin = el("ql-pickfinish");
+    fin.hidden = !needAfter();
   }
 
   function pick(ex, card){
-    if(busy || onInput) return;
+    if(busy || view!=="pick") return;
     busy = true; current = ex;
     Juice.sfx("pick"); Juice.haptic("select");
     card.classList.add("down");
@@ -181,23 +227,18 @@ const QL = (() => {
     const src = card.querySelector("canvas");
     setTimeout(()=>{
       card.classList.remove("down");
-      onInput = true;
-      history.pushState({ql:2}, ""); depth = 2;
-      activePanel("input");
+      history.pushState({v:"input", d:depth()+1}, "");
       el("ql-input").scrollTop = 0;
       flySprite(src, el("ql-inicon"));
-      setTrack(1, true).then(()=>{ busy = false; });
+      setTrack("input", true).then(()=>{ busy = false; });
       if(pickMascot) pickMascot.play("cheer", {once:true});
     }, 90);
   }
 
-  function slideBack(fromPx){
-    if(!onInput) return;
-    onInput = false;
+  function backToPicker(fromPx){
     Juice.sfx("back"); Juice.haptic("tap");
-    activePanel("pick");
     renderPicker();
-    setTrack(0, true, fromPx);
+    setTrack("pick", true, fromPx);
   }
 
   /* Shared-element flight: the card's sprite flies into the input header. */
@@ -217,23 +258,31 @@ const QL = (() => {
       {transform:"translate(0,0) scale(1)"},
       {transform:`translate(${dx}px, ${dy}px) scale(${s})`}
     ], "snappy", {fill:"forwards"});
-    // a little hop on the way: a second animation on top of the first
     c.animate([{translate:"0 0"},{translate:"0 -22px"},{translate:"0 0"}], {duration:320, easing:"ease-out", composite:"add"});
     a.finished.catch(()=>{}).then(()=>{ dst.style.visibility = ""; c.remove();
       Juice.anim(dst, [{transform:"scale(1.25)"},{transform:"scale(1)"}], "bouncy"); });
   }
 
   /* ---------- input panel ---------- */
+  const flowCtx = {
+    session: () => session(),
+    ensureSession,
+    goPicker: () => history.back(),
+    goFinish: () => goFinish(),
+    scrollTop: () => { const p = el("ql-input"); if(p.scrollTop > 40) p.scrollTo({top:0, behavior: Juice.reduced()?"auto":"smooth"}); },
+  };
   function renderInput(ex){
     Pixel.drawIcon(el("ql-inicon"), ex);
     el("ql-inname").textContent = ex.name;
     const flow = flowOf(ex);
     el("ql-inkind").textContent = FLOW_LABEL[flow] + (ex.uni ? " · left & right" : "");
-    renderFlow(flow, ex, el("ql-inbody"));
+    const body = el("ql-inbody");
+    if(window.Flows && Flows[flow]) Flows[flow].render(ex, body, flowCtx);
+    else placeholder(flow, ex, body);
   }
 
-  // Flows A/B/C replace this in sessions 1-3. For now: a friendly placeholder.
-  function renderFlow(flow, ex, body){
+  // Flows B/C arrive in sessions 2-3. Until then: a friendly route to the classic form.
+  function placeholder(flow, ex, body){
     const last = lastEntry(ex.id);
     body.innerHTML =
       '<canvas class="px big" id="ql-inmascot" aria-hidden="true"></canvas>'+
@@ -249,10 +298,75 @@ const QL = (() => {
       selected = ex.id;
       S().classic = true; save(true); applyClassic();
       renderForm();
-      requestClose();
+      const d = depth(); if(d>0) history.go(-d); else close();
       setTimeout(()=>{ const f = el("classic"); f.scrollIntoView({behavior: Juice.reduced()?"auto":"smooth", block:"start"});
         const first = document.querySelector("#fields input"); if(first) first.focus({preventScroll:true}); }, 380);
     };
+  }
+
+  /* ---------- finish: summary + mood check-out ---------- */
+  function goFinish(fromPop){
+    const s = Sessions.open(); if(!s) { close(); return; }
+    renderFinish(s, false);
+    if(!fromPop){
+      if(view==="input") history.replaceState({v:"finish", d:depth()}, "");
+      else history.pushState({v:"finish", d:depth()+1}, "");
+    }
+    setTrack("finish", true);
+  }
+  function summary(s){
+    const by = {};
+    Sessions.setsOf(s).forEach(e=>{ (by[e.ex] = by[e.ex] || []).push(e); });
+    return Object.keys(by).map(id=>{
+      const ex = byId(id) || {name:"Exercise", color:"#888"}, sets = by[id];
+      const reps = sets.reduce((a,e)=>a+totalReps(e),0), sec = sets.reduce((a,e)=>a+totalSec(e),0);
+      const kgMoved = sets.reduce((a,e)=>a+(e.weight||0)*(totalReps(e)||0),0);
+      const bits = [sets.length+" set"+(sets.length>1?"s":"")];
+      if(reps) bits.push(reps+" reps"); if(sec) bits.push(fmtTime(sec)); if(kgMoved) bits.push(Math.round(kgMoved)+" kg moved");
+      return '<li><span class="dot" style="background:'+ex.color+'"></span><b>'+escapeHTML(ex.name)+'</b><span>'+bits.join(" · ")+'</span></li>';
+    }).join("");
+  }
+  function renderFinish(s, stale){
+    const body = el("ql-finbody"); body.innerHTML = "";
+    el("ql-finback").hidden = stale;
+    const cv = UI.h("canvas","px big"); cv.setAttribute("aria-hidden","true");
+    const m = Pixel.mascot(cv, {still: !Juice.fx().idle});
+    m.play("cheer", {once:true, loops:2});
+    const title = UI.h("div","ql-title center", stale ? "Earlier workout" : "Workout done!");
+    const list = UI.h("ul","fin-list", summary(s));
+    const q = UI.h("div","ql-sub center fin-q", stale ? "You trained earlier. How are you feeling mentally now?" : "How are you feeling mentally now?");
+    const before = UI.h("div","fin-before", s.before!=null ? "Before: <b>"+s.before+"</b> · "+Mood.LABELS[s.before] : "");
+    const lbl = UI.h("div","mood-lbl","&nbsp;");
+    const saveB = UI.h("button","pxbtn ql-wide primary",'<span class="face">Save</span>'); saveB.disabled = true;
+    const skip = UI.h("button","linkbtn","Skip");
+    const pk = Mood.picker({onPick:v=>{ lbl.textContent = Mood.LABELS[v]; lbl.style.color = Mood.COLORS[v-1];
+      m.face = Mood.face(v); m.redraw(); saveB.disabled = false; }});
+    saveB.onclick = () => { Sessions.finish(s, pk.get()); result(s, body, m); };
+    skip.onclick = () => { Sessions.finish(s, null); Juice.sfx("tap"); after(); };
+    body.append(cv, title, list, q, before, pk.el, lbl, saveB, skip);
+    [...body.children].forEach((c,i)=>Juice.anim(c,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],"bouncy",{delay:120+i*40,fill:"backwards"}));
+  }
+  function result(s, body, m){
+    const up = s.before!=null && s.after > s.before;
+    Juice.sfx(up ? "yay" : "ready"); Juice.haptic("success");
+    m.face = null; m.play("cheer", {once:true, loops: up ? 3 : 1});
+    const r = UI.h("div","fin-result");
+    r.innerHTML = (s.before!=null ? '<div class="fin-arrow"><span style="color:'+Mood.COLORS[s.before-1]+'">'+s.before+'</span> → <span style="color:'+Mood.COLORS[s.after-1]+'">'+s.after+'</span></div>'
+                                  : '<div class="fin-arrow"><span style="color:'+Mood.COLORS[s.after-1]+'">'+s.after+'</span></div>')+
+      '<p>'+Mood.deltaText(s.before, s.after)+'</p>';
+    const nice = UI.h("button","pxbtn ql-wide primary",'<span class="face">'+(thenStart ? "Start today's workout →" : "Nice!")+'</span>');
+    nice.onclick = () => { Juice.press(nice, "select", "select"); after(); };
+    r.appendChild(nice);
+    // swap the question for the result
+    [...body.children].slice(3).forEach(c=>c.remove());
+    body.appendChild(r);
+    Juice.anim(r, [{opacity:0, transform:"scale(.8)"},{opacity:1, transform:"none"}], "bouncy");
+    if(up){ const b = r.querySelector(".fin-arrow").getBoundingClientRect(); Juice.confetti(b.left+b.width/2, b.top+10, null, 44); }
+    renderWeek();
+  }
+  function after(){
+    if(thenStart){ thenStart = false; renderMood(); history.replaceState({v:"pick", d:depth()}, ""); setTrack("mood", true); return; }
+    const d = depth(); if(d>0) history.go(-d); else close();
   }
 
   /* ---------- swipe right on the input panel to go back ---------- */
@@ -260,7 +374,7 @@ const QL = (() => {
     const p = el("ql-input"), t = el("ql-track");
     let x0=0, y0=0, t0=0, dx=0, active=false, decided=false, id=null;
     p.addEventListener("pointerdown", ev=>{
-      if(!onInput || busy || ev.target.closest("input,textarea,select,[data-noswipe]")) return;
+      if(view!=="input" || busy || ev.target.closest("input,textarea,select,button,[data-noswipe]")) return;
       x0 = ev.clientX; y0 = ev.clientY; t0 = performance.now(); dx = 0; active = true; decided = false; id = ev.pointerId;
     });
     p.addEventListener("pointermove", ev=>{
@@ -273,14 +387,14 @@ const QL = (() => {
         p.setPointerCapture(id); t.classList.add("moving");
       }
       dx = Math.max(0, mx);
-      t.style.transform = `translateX(${-innerWidth + dx*0.9}px)`;
+      t.style.transform = `translateX(${-2*innerWidth + dx*0.9}px)`;
     });
     const end = ev=>{
       if(!active || ev.pointerId!==id) return;
       active = false;
       if(!decided) return;
       const v = dx / Math.max(1, performance.now()-t0);
-      const from = -innerWidth + dx*0.9;
+      const from = -2*innerWidth + dx*0.9;
       if(dx > innerWidth*0.28 || v > 0.6){ swipeFrom = from; history.back(); }
       else { t.style.transform = "translateX(-50%)"; Juice.anim(t,[{transform:`translateX(${from}px)`},{transform:"translateX(-50%)"}],"snappy").finished.catch(()=>{}).then(()=>t.classList.remove("moving")); }
     };
@@ -367,6 +481,8 @@ const QL = (() => {
     el("ql-plus").onclick = open;
     el("ql-x").onclick = requestClose;
     el("ql-back").onclick = requestBack;
+    el("ql-finback").onclick = requestBack;
+    el("ql-pickfinish").onclick = () => { Juice.sfx("select"); goFinish(); };
     swipe();
     document.addEventListener("keydown", ev=>{
       if(isOpen && ev.code==="Space" && !/BUTTON|INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ ev.stopImmediatePropagation(); return; }
@@ -380,10 +496,11 @@ const QL = (() => {
     renderAll = function(){ _renderAll(); renderWeek(); };
     // pressing the + also shows the phone keyboard focus ring; make the hero button feel physical on touch
     el("ql-plus").addEventListener("pointerdown", ()=>Juice.sfx("press"));
-    if(history.state && history.state.ql) history.replaceState(null, ""); // reloaded while open
+    if(history.state && history.state.v) history.replaceState(null, ""); // reloaded while open
     if(!S().weeklyGoal) hello();
+    else if(Sessions.stalePending()) setTimeout(()=>open({auto:true}), 400); // ask about an unfinished workout
   }
   init();
 
-  return {open, close, renderWeek, flowOf, lastEntry, describe, FLOW_LABEL};
+  return {open, close, renderWeek, flowOf, lastEntry, describe, FLOW_LABEL, goFinish};
 })();

@@ -268,6 +268,49 @@ Copy tone: warm, short, a bit silly. "Showed up. That's the hard part." Never
 
 ---
 
+## 4b. Mental check-in (built in session 1)
+
+The goal is to see how training affects how you feel, not to grade the
+feeling.
+
+- **Before:** the first + of a workout opens "How are you feeling mentally
+  right now?" with 1–10 (Pip's face follows the number) and a **Skip**.
+- **After:** **Finish workout** (on the rest screen or picker), or ✕ / back
+  after logging at least one set, asks again. The result shows
+  before → after with warm copy ("+2, a little lift"; a drop gets "That's
+  okay, you still showed up").
+- **Day finished without answering:** an open session with sets that has had
+  no activity for 3 h (or is from an earlier day) is asked about the next time
+  the app opens ("Earlier workout"). Empty stale sessions are dropped silently.
+- **Colours** go from cool to warm, never red. Low scores aren't "bad".
+- **Data:** `state.sessions[] = {id, date, start, end, before, after}`, and each
+  set carries `session`. Sessions are included in the JSON backup.
+- **Later (session 4):** a mood chart (before vs after per session) and an
+  average "training lifts my mood by +1.3" line on the session card. Shown
+  only once there are 3+ sessions with both scores.
+
+## 4c. Pip's exercise animations
+
+Every exercise gets its own animation: **cute first, but anatomically
+believable**. That means correct joints and range of motion, feet staying
+planted (IK), anticipation, and a little overshoot. Pip performs the logged
+reps (up to 3) after **LOG SET**, then cheers.
+
+| Exercise | View | Status | What to get right |
+|---|---|---|---|
+| Kettlebell swing | side | ✅ session 1 | Hip hinge (hips back, shins near-vertical), bell passes between the legs, hip snap, arms straight, bell floats at chest height, then falls back into the hinge |
+| Generic weight × reps | front | ✅ fallback | Dumbbell curl with forearm foreshortening (forearm comes toward the camera) |
+| Push-up | side | session 2 | Straight body line from head to heels, elbows ~45° back, chest to near the floor, hands under the shoulders and planted |
+| Pull-up | front | session 2 | Dead hang → chin over the bar, shoulder blades down, legs slightly forward, no kipping |
+| Ab wheel | side | session 2 | Kneeling, hips extend as the wheel rolls out, flat back, roll back in by pulling with the abs |
+| **Farmer walk, one-handed (suitcase carry)** | front, walking toward the viewer | session 3 | **One** heavy bell in one hand; torso stays tall and resists the side bend (tiny 2–4° counter-lean away from the weight); free arm slightly out for balance; steady short steps; the bell swaps hands with the L/R side toggle |
+| Bodyweight, timed or custom | front | sessions 2–3 | Sensible generic: a squat, plank hold or march |
+
+**Farmer walks change to one-handed and unilateral:** the default exercise
+gets `uni: true` (left and right logged separately), and the timed flow's
+L/R toggle decides which hand Pip carries the bell in. Existing data stays
+valid (old sets without sides count as both).
+
 ## 5. Juice and side effects (all switchable)
 
 A new **Effects** section in settings, with all of these on by default except
@@ -356,12 +399,15 @@ deployable app. Each starts from this plan.
   taps and shows up in the chart and history.
 
 ### Session 2: Flow B (bodyweight reps)
-- The **TAP +1** rep counter with an animated pixel character
-  (push up / pull up / ab wheel animations).
+- The **TAP +1** rep counter with an animated pixel character.
+- Animations (see 4c): **push-up** and **ab wheel** on the side rig,
+  **pull-up** on the front rig with a bar. Pip does one rep per tap.
 - "+ add weight" chip, L/R modifier for reps.
 - **Done when:** a push-up set can be counted by tapping during the set.
 
 ### Session 3: Flow C (timed / carry)
+- **One-handed farmer walk** (suitcase carry) animation, see 4c; set the
+  default Farmer walks exercise to unilateral.
 - Giant START/STOP stopwatch, walking character with a parallax floor,
   ghost marker for last time, adjust after stop, distance, L/R sides,
   optional countdown mode.
@@ -369,6 +415,7 @@ deployable app. Each starts from this plan.
   keyboard.
 
 ### Session 4: Motivation layer
+- Mood trend: before vs after chart and the average lift (see 4b).
 - Weekly goal pips on the main page, weeks-in-a-row streak with a free skip,
   cumulative totals with fun comparisons, the **session card** (frame 7),
   gentle progression suggestions, PR detection, stickers and sticker book,
@@ -422,3 +469,28 @@ deployable app. Each starts from this plan.
 - **Hook for flows:** replace `renderFlow(flow, ex, body)` in `quicklog.js`.
   `flowOf(ex)` returns `weighted`, `bodyweight` or `timed`. Log through the
   existing `commit(entry)` with `normalizeEntry()`.
+
+### Session 1 – done
+- **Mental check-in** (section 4b): mood panel before, mood + summary on the
+  finish panel, stale-session prompt on launch. `js/session.js`
+  (`Sessions`, `Mood`).
+- **Dialog = 4 panels** on one track: mood · pick · input · finish.
+  Navigation goes through `history` (`{v: view, d: depth}`); ✕ or back after
+  logging leads to the finish panel first.
+- **Side-view rig** in `pixel.js` (`drawSide`): profile head, IK legs (feet
+  stay planted), far limbs shaded darker, `inner` flag for arms passing
+  between the legs, kettlebell sized by kg (`kb` radius). Clips: `kbHold`,
+  `kbSwing`, `dbHold`, `dbCurl`. New faces: `sad`, `meh`, `dizzy`.
+  `mascot.face` overrides the face (mood picker).
+- **UI kit** `js/flows/common.js`: stepper (tap, hold to repeat with speed-up,
+  drag to scrub, tap to type, arrow keys), odometer digits, feel faces
+  (Easy/Good/Hard/Max → `entry.feel` 1–4), tags + note, set pips, floating
+  text, rest timer (pixel segment bar, ±15 s, "Go!" chime).
+- **Flow A** `js/flows/weighted.js`: values start from the last set (session
+  first, then history), "↺ same as last time", LOG SET → sound, subtle
+  haptic, confetti, "+N kg moved", pip pop, Pip swings the logged reps (max 3)
+  then cheers → rest view (Next set / Other exercise / Finish workout).
+  Kettlebell step is 4 kg (others 1 kg); `ex.kgStep` overrides it (add to the
+  exercise editor later).
+- Entries gained optional `feel`, `tags`, `session`, `t` (timestamp).
+  **Classic mode now defaults to off.**

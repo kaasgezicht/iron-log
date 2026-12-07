@@ -13,7 +13,7 @@ function defaultExercises(){
   ];
 }
 const STORE = "ironlog.v2", OLD_STORE = "ironlog.v1";
-let state = {exercises:defaultExercises(), entries:[], settings:{bw:75, usebw:false, theme:null, sound:true, chain:false}};
+let state = {exercises:defaultExercises(), entries:[], sessions:[], settings:{bw:75, usebw:false, theme:null, sound:true, chain:false}};
 let selected = "kb", editing = null, editImg = null, storageOK = true;
 
 const byId = id => state.exercises.find(x=>x.id===id);
@@ -52,7 +52,13 @@ function load(){
 function apply(d){
   if(Array.isArray(d.exercises) && d.exercises.length) state.exercises = d.exercises.map(normalizeEx);
   if(Array.isArray(d.entries)) state.entries = d.entries.map(normalizeEntry);
+  if(Array.isArray(d.sessions)) state.sessions = d.sessions.map(normalizeSession);
   if(d.settings) Object.assign(state.settings, d.settings);
+}
+/* A session = one workout: mood before/after (1-10, or null when skipped). */
+function normalizeSession(x){
+  return {id:x.id||uid(), date:x.date||todayISO(), start:+x.start||Date.now(), end:x.end?+x.end:null,
+    before:x.before!=null?+x.before:null, after:x.after!=null?+x.after:null};
 }
 function normalizeEx(e){
   return {id:e.id||uid(), name:e.name||"Exercise", type:e.type||"reps",
@@ -63,7 +69,8 @@ function normalizeEx(e){
 function normalizeEntry(e){
   return {id:e.id||uid(), date:e.date, ex:e.ex, note:e.note||"",
     reps:+e.reps||0, repsL:+e.repsL||0, repsR:+e.repsR||0,
-    weight:+e.weight||0, sec:+e.sec||0, secL:+e.secL||0, secR:+e.secR||0, dist:+e.dist||0};
+    weight:+e.weight||0, sec:+e.sec||0, secL:+e.secL||0, secR:+e.secR||0, dist:+e.dist||0,
+    feel:+e.feel||0, tags:Array.isArray(e.tags)?e.tags.slice(0,8):[], session:e.session||null, t:+e.t||0};
 }
 function setStatus(){
   document.getElementById("status").textContent =
@@ -183,9 +190,10 @@ function addSet(){
   commit(e);
   ["f-reps","f-repsL","f-repsR","f-sec","f-secL","f-secR","f-note"].forEach(id=>{ const el=$(id); if(el) el.value=""; });
 }
-function commit(e){
+function commit(e, quiet){
+  if(!e.t) e.t = Date.now();
   state.entries.push(e); save(true); renderAll();
-  toast((byId(e.ex)||{name:"Set"}).name + " logged");
+  if(!quiet) toast((byId(e.ex)||{name:"Set"}).name + " logged");
 }
 
 /* =======================================================
@@ -684,7 +692,7 @@ function fileSave(text, name, mime){
 }
 function backup(){
   fileSave(JSON.stringify({app:"ironlog", version:2, exported:new Date().toISOString(),
-    settings:state.settings, exercises:state.exercises, entries:state.entries}, null, 1),
+    settings:state.settings, exercises:state.exercises, entries:state.entries, sessions:state.sessions}, null, 1),
     "ironlog-backup-"+todayISO()+".json", "application/json");
   toast("Backup exported — pictures included");
 }
@@ -694,7 +702,7 @@ function restore(text){
   if(!confirm("Replace everything in this browser with the backup ("+d.entries.length+" sets, "+
       ((d.exercises||[]).length)+" exercises)?")) return;
   const keepTheme = state.settings.theme;
-  state = {exercises:defaultExercises(), entries:[], settings:{bw:75,usebw:false,theme:keepTheme,sound:true,chain:false}};
+  state = {exercises:defaultExercises(), entries:[], sessions:[], settings:{bw:75,usebw:false,theme:keepTheme,sound:true,chain:false}};
   apply(d);
   if(state.exercises.length) selected = state.exercises[0].id;
   save(true); applyTheme(); syncSettingsUI(); renderExList(); renderAll();

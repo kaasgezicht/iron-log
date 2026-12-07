@@ -926,3 +926,10 @@ acknowledges that you've been feeling low for a while.)
   records, stickers and suggestion, "Sure" → next workout starts at 22 reps,
   Stats sheet with chart tooltip and records; session 4–6 tests still pass.
 
+### App icon – pixel kettlebell
+- New app icon: a 16×16 pixel kettlebell (iron grey, shaded, black outline)
+  on SPORTON blue with a small pixel shadow. Drawn on a 24-pixel grid so it
+  stays crisp: `icon.svg` (pixel rects), `icon-192.png`, `icon-512.png`
+  (maskable safe zone checked) and `apple-touch-icon.png` at whole-pixel
+  scales. Service worker v10.
+

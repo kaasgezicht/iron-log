@@ -239,9 +239,12 @@ const Pixel = (() => {
     [[-1,shLX,pose.la,pose.le],[1,shRX,pose.ra,pose.re]].forEach(([side,sx,a,eb])=>{
       // fk < 1 foreshortens the forearm (pointing toward the viewer, e.g. mid-curl)
       const al = pose.al||1, tgt = side<0 ? pose.lh : pose.rh;
+      const carrying = pose.carry===side;
       // a hand target (e.g. gripping a bar) is reached with IK; elbows point outward
       const [ex,ey,hx,hy] = tgt ? ik(sx, shY, tgt.x, tgt.y, D.upper*al, D.fore*al, side>0)
         : limb(sx, shY, side, a||0, eb||0, D.upper*al, D.fore*al*(pose.fk==null?1:pose.fk));
+      // one-handed carry: the bell hangs straight down from the hand, drawn first so the fist wraps the handle
+      if(carrying) frontBell(b, hx, hy, pose.kb||3, o);
       part(b, [
         {x1:sx,y1:shY,x2:ex,y2:ey,r:D.armR+.25},
         {x1:ex,y1:ey,x2:hx,y2:hy,r:D.armR},
@@ -258,6 +261,14 @@ const Pixel = (() => {
     const rows = headRows(m, pose.face||"normal");
     stamp(b, rows, P, neckX - 8 + (pose.hx||0), neckY - rows.length + 2.5 + (pose.hy||0), false);
     return {neckX, neckY};
+  }
+
+  function frontBell(b, hx, hy, R, o){
+    const cy = hy + .9 + R;
+    // handle: two horns from the fist down into the bell
+    part(b, [{x1:hx-1.5,y1:hy,x2:hx+1.5,y2:hy,r:.8},{x1:hx-1.5,y1:hy,x2:hx-R*.55,y2:cy-R*.6,r:.8},{x1:hx+1.5,y1:hy,x2:hx+R*.55,y2:cy-R*.6,r:.8}],
+      (x,y,inf,e)=> e.edge?IRON:IRONL, o);
+    part(b, [{x1:hx,y1:cy,r:R}], (x,y,inf,e)=> e.top ? IRONH : e.edge ? IRON : IRONL, o);
   }
 
   /* --- side view rig (facing right) ---
@@ -407,6 +418,25 @@ const Pixel = (() => {
       la:8 + d*44, ra:8 + d*44, le:2 - d*150, re:2 - d*150, hy:d*.6}, o));
   }
 
+  // one-handed farmer walk (suitcase carry), front view, walking toward you.
+  // s = -1: bell in the hand on screen-left (mirror view: your left hand), +1: screen-right.
+  // Torso stays tall with a small counter-lean away from the bell; the free arm floats out for balance.
+  function suitcase(s, o={}){
+    const bell = {a:14, e:-2}, free = {a:30, e:14};
+    const L = s<0 ? bell : free, R = s<0 ? free : bell;
+    return pose(Object.assign({x:20, lean:-s*3.5, carry:s, kb:2.6, la:L.a, le:L.e, ra:R.a, re:R.e,
+      lf:{x:17.8, y:35.2}, rf:{x:22.2, y:35.2}, hx:-s*.3}, o));
+  }
+  function carryWalk(s){
+    const lift = {y:33.4}, fr = s<0 ? 2 : -2;   // free arm swings a little with each step
+    const P = (o)=>suitcase(s, o), fa = s<0 ? "ra" : "la";
+    return {dur:860, keys:[
+      {t:0,   p:P({y:27.2})},
+      {t:.25, p:P({y:26.6, x:20.5, lf:{x:18, ...lift}, [fa]:30+fr})},
+      {t:.5,  p:P({y:27.2})},
+      {t:.75, p:P({y:26.6, x:19.5, rf:{x:22, ...lift}, [fa]:30-fr})}]};
+  }
+
   const CLIPS = {
     pushHold: {dur:2000, keys:[{t:0,p:plank(32)},{t:.5,p:plank(31,{hy:.3})}]},
     // lower with control, a short pause, then press up
@@ -453,6 +483,13 @@ const Pixel = (() => {
       {t:.42, p:squat(1, {face:"effort"})},
       {t:.54, p:squat(1, {face:"effort"})},
       {t:.9,  p:squat(.02)}]},
+    carryLHold: {dur:1900, keys:[{t:0,p:suitcase(-1)},{t:.5,p:suitcase(-1,{y:27.4, hy:.3})}]},
+    carryRHold: {dur:1900, keys:[{t:0,p:suitcase(1)},{t:.5,p:suitcase(1,{y:27.4, hy:.3})}]},
+    carryLWalk: carryWalk(-1),
+    carryRWalk: carryWalk(1),
+    // timed holds without weight (planks etc.): straight-arm plank with a tiny effort tremble
+    plankHold: {dur:2000, keys:[{t:0,p:plank(32)},{t:.5,p:plank(31.6,{hy:.2})}]},
+    plankWork: {dur:500, keys:[{t:0,p:plank(32,{face:"effort"})},{t:.5,p:plank(31.4,{face:"effort", hy:.4})}]},
     idle:  {dur:1800, keys:[{t:0,p:pose({})},{t:.5,p:pose({y:27.6,la:8,ra:8,le:8,re:8,hy:.4})}]},
     wave:  {dur:900, keys:[
       {t:0,  p:pose({ra:150,re:-30,la:10,lean:-2})},

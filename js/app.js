@@ -8,7 +8,7 @@ function defaultExercises(){
     {id:"kb",   name:"Kettlebell swings", type:"reps", weight:true,  uni:false, dist:false, bw:false, color:"#1F4FD8", img:null, setSec:40, restSec:60},
     {id:"push", name:"Push ups",          type:"reps", weight:true,  uni:false, dist:false, bw:true,  color:"#0E8F6E", img:null, setSec:45, restSec:90},
     {id:"pull", name:"Pull ups",          type:"reps", weight:true,  uni:false, dist:false, bw:true,  color:"#C2185B", img:null, setSec:45, restSec:120},
-    {id:"walk", name:"Farmer walks",      type:"weight_time", weight:true, uni:false, dist:true, bw:false, color:"#C77A00", img:null, setSec:60, restSec:120},
+    {id:"walk", name:"Farmer walks",      type:"weight_time", weight:true, uni:true,  dist:true, bw:false, color:"#C77A00", img:null, setSec:60, restSec:120},
     {id:"ab",   name:"Ab wheel",          type:"reps", weight:true,  uni:false, dist:false, bw:true,  color:"#6B3FD4", img:null, setSec:40, restSec:90}
   ];
 }

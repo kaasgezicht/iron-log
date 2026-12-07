@@ -503,6 +503,8 @@ const QL = (() => {
   /* ---------- init ---------- */
   function init(){
     Juice.fx(); // fill effect defaults into settings
+    // one-time: the default farmer walk becomes one-handed (left and right timed separately)
+    if(!S().migFarmerUni){ const w = byId("walk"); if(w && w.name==="Farmer walks") w.uni = true; S().migFarmerUni = 1; save(true); }
     renderWeek(); applyClassic(); bindPrefs(); syncPrefs();
     heroMascot = Pixel.mascot(el("ql-heromascot"), {still: !Juice.fx().idle});
     applyIdle();

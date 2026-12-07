@@ -1,6 +1,6 @@
 /* Iron Log service worker: offline support.
    Bump VERSION whenever you change any file so clients pick up the new cache. */
-const VERSION = "iron-log-v4";
+const VERSION = "iron-log-v5";
 const META = "ironlog-meta";   // reminder state written by the page (js/remind.js); kept across updates
 const ASSETS = [
   "./",
@@ -22,6 +22,7 @@ const ASSETS = [
   "./js/remind.js",
   "./js/flows/weighted.js",
   "./js/flows/bodyweight.js",
+  "./js/flows/timed.js",
   "./js/quicklog.js"
 ];
 

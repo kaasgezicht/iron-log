@@ -19,13 +19,15 @@ write code.
 - ✅ Shared log → reward → rest timer → next set loop, feel faces, tags, notes.
 - ✅ Pip with side and front rigs; animations: kettlebell swing, curl, push-up,
   pull-up, ab wheel, squat, idle, wave, cheer.
-- ✅ Training-day streak (5 reps or 30 s, one rest day allowed), "Day counted!".
+- ✅ Flow C (stopwatch) with START/STOP, per-hand timing and "switch hands",
+  countdown mode, ±5 s, kg and distance; one-handed farmer walk animation.
+- ✅ Training-day streak (5 reps or 30 s, one rest day allowed; any set on a
+  1–3 check-in day), "Day counted!".
 - ✅ Reminder notifications after 2 days without training (07:00–21:00).
 - ✅ Installable PWA, offline, hosted on GitHub Pages (repo must be public and
   Pages switched on by hand).
 
 **Still to build**
-- ⬜ Flow C (stopwatch / carries) + the **one-handed farmer walk** animation.
 - ⬜ **Mood-aware coaching:** the app adapts to the check-in score (4e).
 - ⬜ **Rest-time coach:** the mascot keeps moving, cheers you on and gives form
   tips during rest (4g).
@@ -360,9 +362,9 @@ reps (up to 3) after **LOG SET**, then cheers.
 | Push-up | side | ✅ session 2 | Straight body line from head to heels, elbows ~45° back, chest to near the floor, hands under the shoulders and planted |
 | Pull-up | front | ✅ session 2 | Dead hang → chin over the bar, shoulder blades down, legs slightly forward, no kipping |
 | Ab wheel | side | ✅ session 2 | Kneeling, hips extend as the wheel rolls out, flat back, roll back in by pulling with the abs |
-| **Farmer walk, one-handed (suitcase carry)** | front, walking toward the viewer | session 3 | **One** heavy bell in one hand; torso stays tall and resists the side bend (tiny 2–4° counter-lean away from the weight); free arm slightly out for balance; steady short steps; the bell swaps hands with the L/R side toggle |
+| **Farmer walk, one-handed (suitcase carry)** | front, walking toward the viewer | ✅ session 3 | **One** heavy bell in one hand; torso stays tall and resists the side bend (tiny 2–4° counter-lean away from the weight); free arm slightly out for balance; steady short steps; the bell swaps hands with the L/R side toggle |
 | Bodyweight, custom | front | ✅ session 2 | Squat: feet planted (leg IK), knees out, arms forward |
-| Timed, custom | front | session 3 | Plank hold or march |
+| Timed, custom | side | ✅ session 3 | Straight-arm plank hold with a small effort tremble while the clock runs |
 
 **Farmer walks change to one-handed and unilateral:** the default exercise
 gets `uni: true` (left and right logged separately), and the timed flow's
@@ -790,3 +792,26 @@ deployable app. Each starts from this plan.
   reminder decisions fired through DevTools (off, trained yesterday, due,
   same-day repeat, long break, never trained, outside hours), tap flow on a
   Pixel 7 viewport in light and dark mode, PWA still installable and offline.
+
+### Session 3 – done
+- **Flow C** `js/flows/timed.js`: giant START / STOP (counts on pointer-down),
+  big m:ss.hh clock, ghost "last time" per side with a bar and a "matched!"
+  pop, a quiet blip every 10 s. One-sided exercises time each hand
+  separately: the hand buttons show both times, **⇄ switch hands** hands over
+  without stopping, and after one hand the button offers "START RIGHT HAND".
+  After stopping: −5 s / +5 s / reset. **Countdown mode** from the exercise's
+  set time stops itself with a chime. kg stepper ("Bell (one hand)"),
+  optional distance (5 m steps). The screen stays awake while timing
+  (Wake Lock). Streak nudge counts the 30 s live.
+- **Animations:** one-handed suitcase carry (front view): bell beside the
+  shin, 3.5° counter-lean away from it, free arm out for balance, alternating
+  steps with the planted foot held by IK, bell size follows the kg; the bell
+  switches hands with the side. A pixel floor rolls toward you while walking.
+  Unweighted timed exercises get a plank hold.
+- The default **Farmer walks** exercise is now one-handed (`uni`); existing
+  installs are switched once (`settings.migFarmerUni`).
+- Fix: the history table scrolls inside its card, so a wide row no longer
+  makes the whole page zoom out on phones.
+- Tested: left/right timing and hand-over, ±5 s, logging (`secL`, `secR`,
+  `weight`), countdown auto-stop at exactly the set time, plank flow, light
+  and dark, no console errors.

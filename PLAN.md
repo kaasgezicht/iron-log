@@ -419,8 +419,8 @@ After the workout:
   Dismissible, shown at most once every two weeks, never blocking, never
   alarming. The app is a training buddy, not a therapist, and says so.
 
-**Streak on gentle days:** an open question (see section 8b) is whether a
-single logged set should count for the streak on a 1–3 day instead of 5 reps.
+**Streak on gentle days (decided, built):** on a day with a 1–3 check-in, any
+logged set counts for the streak instead of 5 reps / 30 s.
 
 ### How it's built
 - `js/coach.js`: a line bank keyed by **mascot × moment × mode**
@@ -457,13 +457,15 @@ permission, not an obligation.
   mascot holds up the heavier bell (sprite grows a tier) and says its line.
   Next session the kg starts at the new weight with "↺ back to 16 kg" one tap
   away.
-- **Optional rule:** "hit it twice before unlocking" (per exercise), for people
-  who prefer to be sure.
+- **Unlock rule:** by default the goal must be hit in **two sessions** before
+  the upgrade unlocks (the bar shows "1 of 2 ✓"); per exercise this can be
+  set to once.
 - **No toxicity:** going back down a weight is always free, never shown as a
   loss, and the goal simply re-targets the weight you're using. Old unlocks
   stay in a small "upgrade history" on the exercise (fun to look back on).
 - **Data:** `ex.goal = {type, target, kg, next, confirmTimes}` and
-  `ex.upgrades = [{date, from, to}]`; included in backups.
+  `ex.upgrades = [{date, from, to}]`; `confirmTimes` defaults to 2.
+  Included in backups.
 
 ## 4g. Rest-time coach (planned)
 
@@ -512,7 +514,7 @@ During the rest timer the mascot keeps you company:
 Four characters, all with the same skeleton so every exercise animation works
 for each of them. You pick one on first launch and can switch in Settings at
 any time; all of them are free from the start (no unlock grind). Names are
-placeholders until confirmed.
+confirmed: Juno, Miso and Bjørn.
 
 | Mascot | Look | Personality and voice |
 |---|---|---|
@@ -663,8 +665,9 @@ deployable app. Each starts from this plan.
 
 ### Session 5: Upgrade goals
 - Goal editor (exercise editor + tap on the goal bar), goal bar in flows A, B
-  and C, unlock moment, "↺ back to N kg", hit-twice option, upgrade history.
-- **Done when:** 50 swings across sets at 16 kg unlocks 20 kg and the next
+  and C, unlock moment, "↺ back to N kg", hit-twice rule (default) or once,
+  upgrade history.
+- **Done when:** 50 swings at 16 kg in two sessions unlocks 20 kg and the next
   session starts there.
 
 ### Session 6: The mascot cast
@@ -708,19 +711,18 @@ deployable app. Each starts from this plan.
 6. **Vibration is subtle:** 5–12 ms taps, at most a soft double pulse
    (`Juice.haptic`). The old timer alarm buzz was toned down too.
 
+7. **Mascot names:** Juno (girl), Miso (cat) and Bjørn (viking).
+8. **Gentle-day streak:** on a day with a 1–3 check-in, **any logged set**
+   counts for the streak (built right after session 2).
+9. **Upgrade rule default:** the goal must be hit **twice** (in two sessions)
+   before the upgrade unlocks; per exercise this can be set to once.
+10. **Build order:** sessions 3 → 8 as listed (stopwatch first).
+
 ## 8b. Open questions (for the next sessions)
 
-1. **Mascot names:** are Juno (girl), Miso (cat) and Bjørn (viking) good, or
-   do you want other names?
-2. **Gentle-day streak:** on a 1–3 check-in, should a single logged set count
-   for the streak (instead of 5 reps / 30 s)?
-3. **Upgrade rule default:** unlock after hitting the goal **once**, or
-   **twice** (two sessions)?
-4. **Help card region:** which helpline should the repeated-low card link to
+1. **Help card region:** which helpline should the repeated-low card link to
    (for example 113 in the Netherlands), or only a general "talk to someone"
    text?
-5. **Build order:** sessions 3 → 8 as listed, or bring the mascots / coach
-   forward?
 
 ## 9. Progress log
 

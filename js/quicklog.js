@@ -73,7 +73,7 @@ const QL = (() => {
     const n = weekDays(), g = goal(), today = state.entries.some(e=>e.date===todayISO());
     if(today) return "Back for more? Love it.";
     const st = Streak.compute();
-    if(st.status==="due") return "Streak day! 5 reps keeps your "+st.current+"-day streak.";
+    if(st.status==="due") return "Streak day! "+(Streak.today().gentle ? "Any set" : "5 reps")+" keeps your "+st.current+"-day streak.";
     if(n===0) return "New week, fresh start. Let's go!";
     if(n<g) return "Day "+(n+1)+" of "+g+" this week. You've got this!";
     return "Goal already done. Extra credit!";

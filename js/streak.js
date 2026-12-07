@@ -4,25 +4,26 @@
    A training day counts once you log 5+ reps (of anything)
    or 30+ seconds of timed work that day. The streak stays
    alive with at most one rest day in a row (train every
-   other day or more). Missing it never scolds: it just
+   other day or more). On a rough day (check-in 1-3) any
+   logged set counts. Missing it never scolds: it just
    shows your best and invites a fresh start.
    ======================================================= */
 const Streak = (() => {
   const MIN_REPS = 5, MIN_SEC = 30, GAP = 2; // GAP: days between training days (2 = one rest day)
   const dnum = iso => Math.round(new Date(iso+"T12:00:00").getTime()/864e5);
 
+  const GENTLE = 3;  // check-in at or below this: any set counts that day
+  const day = (t, k) => t[k] || (t[k] = {reps:0, sec:0, sets:0, gentle:false});
   function totals(){
     const t = {};
-    state.entries.forEach(e=>{
-      const d = t[e.date] || (t[e.date] = {reps:0, sec:0});
-      d.reps += totalReps(e); d.sec += totalSec(e);
-    });
+    state.entries.forEach(e=>{ const d = day(t, e.date); d.reps += totalReps(e); d.sec += totalSec(e); d.sets++; });
+    (state.sessions||[]).forEach(s=>{ if(s.before!=null && s.before<=GENTLE) day(t, s.date).gentle = true; });
     return t;
   }
-  const counts = d => !!d && (d.reps >= MIN_REPS || d.sec >= MIN_SEC);
+  const counts = d => !!d && ((d.gentle && d.sets>0) || d.reps >= MIN_REPS || d.sec >= MIN_SEC);
   function today(){
-    const d = totals()[todayISO()] || {reps:0, sec:0};
-    return {counted: counts(d), reps:d.reps, sec:d.sec};
+    const d = totals()[todayISO()] || {reps:0, sec:0, sets:0, gentle:false};
+    return {counted: counts(d), reps:d.reps, sec:d.sec, gentle:d.gentle};
   }
   function compute(){
     const t = totals(), days = Object.keys(t).filter(k=>counts(t[k])).sort();
@@ -64,7 +65,7 @@ const Streak = (() => {
     if(s.status==="none") txt = td.reps||td.sec ? progress(td)+" — keep going to start a streak" : "Log 5 reps to start a streak";
     else if(s.status==="done") txt = "<b>"+s.current+"</b> day streak · today counts!";
     else if(s.status==="rest") txt = "<b>"+s.current+"</b> day streak · rest day, train tomorrow to keep it";
-    else if(s.status==="due") txt = "<b>"+s.current+"</b> day streak · train today, 5 reps is enough"+(td.reps||td.sec ? " ("+progress(td)+")" : "");
+    else if(s.status==="due") txt = "<b>"+s.current+"</b> day streak · train today, "+(td.gentle ? "any set counts" : "5 reps is enough"+(td.reps||td.sec ? " ("+progress(td)+")" : ""));
     else txt = "Best streak: <b>"+s.best+"</b> · 5 reps today starts a new one";
     el.innerHTML = '<canvas class="px flame" aria-hidden="true"></canvas><span>'+txt+'</span>';
     flame(el.firstChild, s.status==="broken" || s.status==="none");
@@ -91,5 +92,5 @@ const Streak = (() => {
     pop.onclick = () => pop.remove();
   }
 
-  return {compute, today, render, celebrate, flame, MIN_REPS, MIN_SEC, GAP};
+  return {compute, today, render, celebrate, flame, MIN_REPS, MIN_SEC, GAP, GENTLE};
 })();

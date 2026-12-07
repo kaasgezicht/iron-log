@@ -100,9 +100,10 @@ Flows.bodyweight = (() => {
         const td = Streak.today();
         if(td.counted) nudge.hidden = true;
         else {
-          const need = Streak.MIN_REPS - td.reps - t;
+          const need = td.gentle ? (t>0 ? 0 : 1) : Streak.MIN_REPS - td.reps - t;
           nudge.hidden = false;
-          nudge.innerHTML = need>0 ? "🔥 "+need+" more rep"+(need>1?"s":"")+" and today counts for your streak"
+          nudge.innerHTML = td.gentle && need>0 ? "🔥 Any set today counts for your streak"
+                          : need>0 ? "🔥 "+need+" more rep"+(need>1?"s":"")+" and today counts for your streak"
                                    : "🔥 Log this set and today counts!";
           nudge.classList.toggle("ok", need<=0);
         }

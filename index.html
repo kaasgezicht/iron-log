@@ -34,10 +34,11 @@
 </header>
 <section class="ql-hero" id="ql-hero">
   <div class="ql-hero-row">
-    <canvas class="px ql-heromascot" id="ql-heromascot" aria-hidden="true"></canvas>
+    <button class="coach-btn" id="hero-coach" type="button"><canvas class="px ql-heromascot" id="ql-heromascot" aria-hidden="true"></canvas></button>
     <button class="pxbtn breathe" id="ql-plus" aria-label="Log a workout"><span class="face"><svg class="pxplus" viewBox="0 0 7 7" aria-hidden="true"><path fill="currentColor" d="M3 0h1v3h3v1H4v3H3V4H0V3h3z"/></svg><span class="lbl">Log</span></span></button>
     <div style="width:60px"></div>
   </div>
+  <div class="say hero-say" id="hero-say" role="status" hidden><span class="say-t"></span></div>
   <div class="ql-week" id="ql-week"></div>
   <div class="ql-streak" id="ql-streak"></div>
 </section>
@@ -329,6 +330,7 @@
 <script src="js/flows/weighted.js"></script>
 <script src="js/flows/bodyweight.js"></script>
 <script src="js/flows/timed.js"></script>
+<script src="js/chatter.js"></script>
 <script src="js/quicklog.js"></script>
 <script src="js/home.js"></script>
 </body>

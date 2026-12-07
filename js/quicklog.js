@@ -210,7 +210,7 @@ const QL = (() => {
         {delay: 90 + i*40, fill:"backwards"});
     });
     Juice.anim(el("ql-bubble"), [{opacity:0, transform:"scale(.6)"},{opacity:1, transform:"none"}], "bouncy", {delay:220, fill:"backwards"});
-    pickMascot = pickMascot || Pixel.mascot(el("ql-mascot"), {still: !Juice.fx().idle});
+    if(!pickMascot){ pickMascot = Pixel.mascot(el("ql-mascot"), {still: !Juice.fx().idle}); Chatter.attach(pickMascot, {bubble: el("ql-bubble")}); }
     pickMascot.still = !Juice.fx().idle;
     pickMascot.play("wave", {once:true, loops:2});
   }
@@ -636,6 +636,7 @@ const QL = (() => {
     if(!S().migFarmerUni){ const w = byId("walk"); if(w && w.name==="Farmer walks") w.uni = true; S().migFarmerUni = 1; save(true); }
     renderWeek(); applyClassic(); bindPrefs(); bindStats(); syncPrefs();
     heroMascot = Pixel.mascot(el("ql-heromascot"), {still: !Juice.fx().idle});
+    Chatter.attach(heroMascot, {bubble: el("hero-say"), target: el("hero-coach"), autoHide: true});
     applyIdle();
     el("ql-plus").onclick = open;
     el("ql-x").onclick = requestClose;

@@ -1023,3 +1023,27 @@ In order of priority. Each block is about one build session.
   any workout (dotted crosshair + tooltip). Service worker v12.
 - Roadmap for the next sessions written in section 8c.
 
+### Interactive coaches
+- Answers: tap the coach on the **main page and in the exercise picker** only
+  (never mid-set); all four kinds of lines; idle moves now and then; the
+  proposed signature moves.
+- **Signature moves** (`Pixel.MOVES`, new clips in `js/pixel.js`):
+  Pip: jumping jacks, a backflip (tuck pose + the canvas spins), happy bounce,
+  dizzy wobble. Juno: overhead side stretch, ponytail flip with hands on hips
+  and a wink, "the look". Miso: big stretch with a yawn, paw lick, curled-up
+  nap with floating Zzz, hiss. Bjørn: double-biceps flex, chest pound, a drink
+  from his horn and a golden "SKÅL!". New faces: sleep, wink, annoyed. Arms
+  can now be drawn in front of the head (`armFront`) for paw-to-mouth moves.
+- **Chatter** (`js/chatter.js`, 168 lines): per coach ~11 personality lines,
+  8 tips/facts in their voice, context lines from your real data (streak,
+  days since last workout, heaviest lift, lifetime kg with a comparison, the
+  week, morning/evening/night, last mood) and three poke stages: tap fast
+  4 / 7 / 10 times and Pip gets dizzy, Juno gives you the look, Miso hisses,
+  Bjørn gets louder. No repeats until a list is used up; Bjørn's swearing
+  follows the "Viking swears" switch.
+- **Idle life:** every 12–22 s the coach on screen does a signature move on
+  their own (only when visible, the app is in front and "Idle animations" is
+  on). The main-page bubble hides itself after 7 s.
+- `tests/chatter.test.js`: every coach has every kind of line, no unknown
+  placeholders, only Bjørn swears. Service worker v13.
+

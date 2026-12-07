@@ -373,6 +373,10 @@ const Pixel = (() => {
     if(face==="sad"){ put(12,6,"smms"); put(13,5,"sm"); put(13,9,"ms"); put(9,3,"e"); put(9,12,"e"); }
     if(face==="meh"){ put(10,4,"ss"); put(10,10,"ss"); put(11,4,"ee"); put(11,10,"ee"); put(12,6,"mmmm"); }
     if(face==="dizzy"){ put(9,3,"ese"); put(10,3,"ses"); put(11,3,"ese"); put(9,10,"ese"); put(10,10,"ses"); put(11,10,"ese"); put(12,6,"smms"); put(13,6,"mssm"); }
+    // signature-move faces: asleep (closed, small mouth), wink, annoyed (half-lidded, flat mouth)
+    if(face==="sleep"){ put(10,4,"ss"); put(10,10,"ss"); put(11,4,"ee"); put(11,10,"ee"); put(12,7,"ss"); }
+    if(face==="wink"){ put(10,10,"ss"); put(11,10,"ee"); put(12,6,"mmmm"); put(13,7,"tt"); }
+    if(face==="annoyed"){ put(10,4,"ee"); put(10,10,"ee"); put(12,6,"mmmm"); }
     return rows;
   }
   /* just the head, for faces in buttons */
@@ -442,8 +446,9 @@ const Pixel = (() => {
     // torso
     part(b, [{x1:hipX+Math.sin(lean)*1.2,y1:hipY-1.6,x2:neckX,y2:neckY+1.4,r:D.torsoR}],
       (x,y,inf,e)=> m.crop && inf.t<.2 ? (e.edge?P.S:P.s) : (e.edge?P.shirtD:P.shirt), o);
-    // arms (drawn after torso so they overlap it)
-    [[-1,shLX,pose.la,pose.le],[1,shRX,pose.ra,pose.re]].forEach(([side,sx,a,eb])=>{
+    // arms (drawn after torso so they overlap it); pose.armFront: that arm goes over the head (paw to mouth, horn)
+    const arms = [[-1,shLX,pose.la,pose.le],[1,shRX,pose.ra,pose.re]];
+    const drawArm = ([side,sx,a,eb])=>{
       // fk < 1 foreshortens the forearm (pointing toward the viewer, e.g. mid-curl)
       const al = pose.al||1, tgt = side<0 ? pose.lh : pose.rh;
       const carrying = pose.carry===side;
@@ -463,11 +468,13 @@ const Pixel = (() => {
         part(b, [{x1:hx-2,y1:hy-.4,x2:hx-2,y2:hy+1,r:1.1},{x1:hx+2,y1:hy-.4,x2:hx+2,y2:hy+1,r:1.1}],
           (x,y,inf,e)=> e.top ? IRONH : e.edge ? IRON : IRONL, o);
       }
-    });
+    };
+    arms.forEach(A => { if(A[0]!==pose.armFront) drawArm(A); });
     // head
     const rows = headRows(m, pose.face||"normal");
     stamp(b, rows, P, neckX - 8 + (pose.hx||0), neckY - rows.length + 2.5 + (pose.hy||0), false);
     if(m.extra) m.extra(b, headAt, "front");
+    arms.forEach(A => { if(A[0]===pose.armFront) drawArm(A); });
     return {neckX, neckY};
   }
 
@@ -713,6 +720,98 @@ const Pixel = (() => {
       {t:.86,p:pose({y:27,la:60,ra:60,le:30,re:30,ll:8,rl:8,lk:10,rk:10,face:"happy"})}]},
   };
 
+  /* ----- signature moves: each coach has their own (see Chatter) -----
+     front view, hips at x 15 / y 27 on the 30×38 canvas */
+  const HX = 15, HY = 27, NECK = HY - 7;
+  const mouth = (dx=1.6) => ({x:HX+dx, y:NECK-2.2});
+  // Bjørn's drinking horn, held in the right hand (screen right)
+  const horn = (b, hx, hy, side) => {
+    if(side<0) return;
+    part(b, [{x1:hx+.2,y1:hy-.6,x2:hx+2.6,y2:hy-3.2,r:1.25},{x1:hx+2.6,y1:hy-3.2,x2:hx+4.2,y2:hy-3.6,r:.75}],
+      (x,y,inf,e)=> inf.s===0 && inf.t<.3 ? "#C9A227" : e.top ? "#FFF3D6" : e.edge ? "#C8B48A" : "#EFE2C2", "#1B1F27");
+  };
+  const S_ = o => pose(o);
+  Object.assign(CLIPS, {
+    /* Pip: jumping jacks, a little backflip (the canvas spins in CSS), happy bounce */
+    pipJacks: {dur:900, keys:[
+      {t:0,   p:S_({la:8, ra:8, ll:4, rl:4, face:"happy"})},
+      {t:.25, p:S_({y:25.2, la:95, ra:95, le:-5, re:-5, ll:12, rl:12, face:"happy"})},
+      {t:.5,  p:S_({y:26.8, la:150, ra:150, le:10, re:10, ll:30, rl:30, face:"happy"})},
+      {t:.75, p:S_({y:25.2, la:95, ra:95, le:-5, re:-5, ll:12, rl:12, face:"happy"})}]},
+    pipFlip: {dur:1300, keys:[
+      {t:0,   p:S_({})},
+      {t:.15, p:S_({y:29.4, la:30, ra:30, le:-40, re:-40, lk:50, rk:50, ll:10, rl:10, face:"effort"})},
+      {t:.32, p:S_({y:22.5, la:150, ra:150, le:10, re:10, ll:4, rl:4, face:"happy"})},
+      {t:.5,  p:S_({y:22.5, la:60, ra:60, le:-90, re:-90, lk:110, rk:110, ll:20, rl:20, face:"o"})},
+      {t:.68, p:S_({y:23.5, la:150, ra:150, le:-10, re:-10, lk:20, rk:20, face:"happy"})},
+      {t:.82, p:S_({y:29.2, la:100, ra:100, le:0, re:0, lk:50, rk:50, ll:12, rl:12, face:"happy"})},
+      {t:.94, p:S_({la:150, ra:150, le:-20, re:-20, face:"happy"})}]},
+    pipBounce: {dur:700, keys:[
+      {t:0,  p:S_({y:28.2, lk:24, rk:24, la:20, ra:20, face:"happy"})},
+      {t:.45,p:S_({y:25, la:40, ra:40, le:-30, re:-30, face:"happy", hy:-.4})},
+      {t:.8, p:S_({y:27, la:14, ra:14, face:"happy"})}]},
+    pipDizzy: {dur:1000, keys:[
+      {t:0,  p:S_({lean:-8, hx:-.8, la:30, ra:20, face:"dizzy"})},
+      {t:.5, p:S_({lean:8, hx:.8, la:20, ra:30, face:"dizzy", y:27.4})}]},
+
+    /* Juno: overhead side stretch, ponytail flip (hands on hips), a knowing look */
+    junoStretch: {dur:2400, keys:[
+      {t:0,   p:S_({la:145, ra:145, le:12, re:12, face:"blink"})},
+      {t:.3,  p:S_({la:150, ra:110, le:20, re:30, lean:-10, hx:-.6, face:"blink"})},
+      {t:.5,  p:S_({la:145, ra:145, le:12, re:12, face:"blink"})},
+      {t:.8,  p:S_({la:110, ra:150, le:30, re:20, lean:10, hx:.6, face:"blink"})}]},
+    junoFlip: {dur:1200, keys:[
+      {t:0,   p:S_({la:40, le:-100, ra:40, re:-100, ll:6, rl:6})},
+      {t:.3,  p:S_({la:40, le:-100, ra:40, re:-100, ll:6, rl:6, hx:-1.6, hy:.5, lean:-4})},
+      {t:.42, p:S_({la:40, le:-100, ra:40, re:-100, ll:6, rl:6, hx:1.8, hy:-.4, lean:4, face:"wink"})},
+      {t:.85, p:S_({la:40, le:-100, ra:40, re:-100, ll:6, rl:6, hx:.4, face:"wink"})}]},
+    junoLook: {dur:1600, keys:[
+      {t:0,  p:S_({la:40, le:-100, ra:40, re:-100, face:"annoyed", hx:.3})},
+      {t:.5, p:S_({la:40, le:-100, ra:40, re:-100, face:"annoyed", hx:.3, hy:.2})}]},
+
+    /* Miso: big stretch + yawn, paw lick, curl-up nap, annoyed hiss */
+    misoStretch: {dur:2200, keys:[
+      {t:0,  p:S_({})},
+      {t:.25,p:S_({la:140, ra:140, le:14, re:14, y:26.4, hy:-.3, face:"o", ll:8, rl:8})},
+      {t:.6, p:S_({la:146, ra:146, le:12, re:12, y:26.2, hy:-.4, face:"o", ll:8, rl:8})},
+      {t:.8, p:S_({la:20, ra:20, face:"blink"})}]},
+    misoLick: {dur:1600, keys:[
+      {t:0,  p:S_({rh:mouth(3.4), armFront:1, hx:-.6, face:"blink"})},
+      {t:.25,p:S_({rh:{x:HX+3.6,y:NECK-.8}, armFront:1, hx:-.8, hy:.3, face:"sleep"})},
+      {t:.5, p:S_({rh:mouth(3.4), armFront:1, hx:-.6, face:"blink"})},
+      {t:.75,p:S_({rh:{x:HX+3.6,y:NECK-.8}, armFront:1, hx:-.8, hy:.3, face:"sleep"})}]},
+    misoNap: {dur:2600, keys:[
+      {t:0,  p:S_({y:30.6, lk:70, rk:70, ll:22, rl:22, lh:{x:HX-1.8,y:30}, rh:{x:HX+1.8,y:30}, hy:1.2, face:"sleep"})},
+      {t:.5, p:S_({y:30.9, lk:70, rk:70, ll:22, rl:22, lh:{x:HX-1.8,y:30.2}, rh:{x:HX+1.8,y:30.2}, hy:1.5, face:"sleep"})}]},
+    misoHiss: {dur:600, keys:[
+      {t:0,  p:S_({la:70, ra:70, le:70, re:70, y:27.6, face:"annoyed", lean:-3})},
+      {t:.5, p:S_({la:80, ra:80, le:80, re:80, y:27.2, face:"o", lean:3})}]},
+
+    /* Bjørn: double-biceps flex, chest pound, a drink from the horn: SKÅL! */
+    bjornFlex: {dur:1600, keys:[
+      {t:0,  p:S_({la:20, ra:20, face:"normal"})},
+      {t:.2, p:S_({la:92, ra:92, le:88, re:88, y:27.8, lk:10, rk:10, ll:10, rl:10, face:"effort"})},
+      {t:.55,p:S_({la:96, ra:96, le:92, re:92, y:27.9, lk:12, rk:12, ll:10, rl:10, face:"effort", hy:.3})},
+      {t:.75,p:S_({la:92, ra:92, le:88, re:88, y:27.5, ll:8, rl:8, face:"happy"})}]},
+    bjornPound: {dur:700, keys:[
+      {t:0,   p:S_({lh:{x:HX-1.2,y:NECK+2.4}, ra:30, re:-40, face:"happy"})},
+      {t:.25, p:S_({lh:{x:HX-3.6,y:NECK+3.6}, rh:{x:HX+1.2,y:NECK+2.4}, face:"happy", hy:.3})},
+      {t:.5,  p:S_({la:30, le:-40, rh:{x:HX+1.2,y:NECK+2.4}, face:"o"})},
+      {t:.75, p:S_({lh:{x:HX-1.2,y:NECK+2.4}, rh:{x:HX+3.6,y:NECK+3.6}, face:"happy", hy:.3})}]},
+    bjornSkal: {dur:2400, keys:[
+      {t:0,  p:S_({ra:40, re:-60, hold:horn})},
+      {t:.2, p:S_({rh:mouth(1.8), armFront:1, hold:horn, hy:-.4, face:"blink"})},
+      {t:.45,p:S_({rh:mouth(1.8), armFront:1, hold:horn, hy:-.6, face:"sleep"})},
+      {t:.62,p:S_({ra:172, re:-4, hold:horn, face:"happy", y:26.6})},
+      {t:.85,p:S_({ra:168, re:-8, hold:horn, face:"happy", y:27})}]},
+  });
+  const MOVES = {
+    pip:   {jacks:{clip:"pipJacks", loops:3}, flip:{clip:"pipFlip", loops:1, spin:true}, bounce:{clip:"pipBounce", loops:2}, dizzy:{clip:"pipDizzy", loops:3}},
+    juno:  {stretch:{clip:"junoStretch", loops:1}, flip:{clip:"junoFlip", loops:1}, look:{clip:"junoLook", loops:2}},
+    miso:  {stretch:{clip:"misoStretch", loops:1}, lick:{clip:"misoLick", loops:2}, nap:{clip:"misoNap", loops:3, zzz:true}, hiss:{clip:"misoHiss", loops:3}},
+    bjorn: {flex:{clip:"bjornFlex", loops:1}, pound:{clip:"bjornPound", loops:3}, skal:{clip:"bjornSkal", loops:1, shout:"SKÅL!"}},
+  };
+
   /* =====================================================
      ICONS (exercise pictograms), rasterised + outlined
      ===================================================== */
@@ -854,5 +953,5 @@ const Pixel = (() => {
   /* the coach changed: every live mascot that follows the setting draws again */
   function redrawAll(){ live.forEach(a=>{ if(!a.m){ a.sp = null; a.redraw(); } }); }
 
-  return {MASCOTS, cur, redrawAll, Buf, part, stamp, paint, shade, icon, iconFor, drawIcon, drawHead, mascot, drawMascot, drawSide, CLIPS, PIP, pose, side, samplePose};
+  return {MASCOTS, MOVES, cur, redrawAll, Buf, part, stamp, paint, shade, icon, iconFor, drawIcon, drawHead, mascot, drawMascot, drawSide, CLIPS, PIP, pose, side, samplePose};
 })();

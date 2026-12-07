@@ -516,6 +516,17 @@ html[data-theme="dark"] .mchart{--mc-b:#C97F2E;--mc-a:#5B8CFF}
 .prefdata .row{gap:8px}
 .prefdata .note{font-size:12px}
 
+/* ---------- tap your coach ---------- */
+.coach-btn{padding:0;border:0;background:none;border-radius:0;cursor:pointer;position:relative;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.coach-btn:focus-visible{outline:3px solid var(--amp);outline-offset:2px}
+.coach-tap{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.coach-host{position:relative}
+.ql-hero .coach-btn{margin-bottom:0}
+.hero-say{position:absolute;left:0;top:104px;z-index:6;max-width:min(320px, 92vw);text-align:left;box-shadow:0 4px 0 var(--px-shadow)}
+.hero-say::before{content:"";position:absolute}
+.zzz{position:absolute;left:62%;top:18%;font:700 14px/1 ui-monospace,Menlo,monospace;color:var(--amp);pointer-events:none;
+  text-shadow:1px 0 0 var(--paper),-1px 0 0 var(--paper),0 1px 0 var(--paper),0 -1px 0 var(--paper)}
+
 @media(prefers-reduced-motion:reduce){
   .ql-streak.due .flame{animation:none}
   #ql-plus.breathe > .face{animation:none}

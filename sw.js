@@ -1,6 +1,7 @@
 /* Iron Log service worker: offline support.
    Bump VERSION whenever you change any file so clients pick up the new cache. */
-const VERSION = "iron-log-v3";
+const VERSION = "iron-log-v4";
+const META = "ironlog-meta";   // reminder state written by the page (js/remind.js); kept across updates
 const ASSETS = [
   "./",
   "./index.html",
@@ -9,6 +10,7 @@ const ASSETS = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png",
+  "./icons/badge-96.png",
   "./css/app.css",
   "./css/quicklog.css",
   "./js/pixel.js",
@@ -16,7 +18,10 @@ const ASSETS = [
   "./js/app.js",
   "./js/flows/common.js",
   "./js/session.js",
+  "./js/streak.js",
+  "./js/remind.js",
   "./js/flows/weighted.js",
+  "./js/flows/bodyweight.js",
   "./js/quicklog.js"
 ];
 
@@ -27,7 +32,7 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== META).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -44,4 +49,48 @@ self.addEventListener("fetch", e => {
       })
       .catch(() => caches.match(req.mode === "navigate" ? "./index.html" : req, {ignoreSearch: true}))
   );
+});
+
+/* ---------- reminders (Periodic Background Sync, Chrome Android, installed app) ----------
+   Shows a gentle nudge when the last training day was 2+ days ago, only between
+   07:00 and 21:00, at most once every 2 days. */
+const KEY = "./__reminder.json", SHOWN = "./__reminder-shown.json", TAG = "ironlog-reminder";
+const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const days = (a, b) => Math.round((new Date(a+"T12:00:00") - new Date(b+"T12:00:00")) / 864e5);
+
+async function remind(){
+  const c = await caches.open(META);
+  const r = await c.match(KEY); if (!r) return;
+  const d = await r.json();
+  if (!d.on) return;
+  const now = new Date(), today = iso(now), h = now.getHours();
+  if (h < (d.from ?? 7) || h >= (d.to ?? 21)) return;
+  const ref = d.last || d.since; if (!ref) return;
+  const since = days(today, ref);
+  if (since < 2) return;
+  const shown = await c.match(SHOWN);
+  if (shown) { const s = await shown.json(); if (s.day && days(today, s.day) < 2) return; }
+  // don't nudge while the app is open on screen
+  const wins = await self.clients.matchAll({type: "window", includeUncontrolled: true});
+  if (wins.some(w => w.visibilityState === "visible")) return;
+  let title, body;
+  if (d.last && d.streak >= 2 && since === 2) { title = "Your " + d.streak + "-day streak needs you today 🔥"; body = "Just 5 reps keeps it going. Pip is ready when you are."; }
+  else if (d.last) { title = "Pip misses you 💪"; body = "It's been " + since + " days. 5 easy reps start a new streak. No pressure, just show up."; }
+  else { title = "Time for a tiny workout? 💪"; body = "5 reps is all it takes to start a streak."; }
+  await self.registration.showNotification(title, {body, icon: "icons/icon-192.png", badge: "icons/badge-96.png", tag: TAG, data: {url: "./"}});
+  await c.put(SHOWN, new Response(JSON.stringify({day: today})));
+}
+
+self.addEventListener("periodicsync", e => {
+  if (e.tag === TAG) e.waitUntil(remind().catch(() => {}));
+});
+
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({type: "window", includeUncontrolled: true});
+    const w = wins.find(c => new URL(c.url).pathname.startsWith(new URL(self.registration.scope).pathname));
+    if (w) return w.focus();
+    return self.clients.openWindow(e.notification.data?.url || "./");
+  })());
 });

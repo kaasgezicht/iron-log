@@ -207,5 +207,106 @@ const UI = (() => {
     return {el:root, stop:()=>clearInterval(timer)};
   }
 
-  return {h, odometer, stepper, feelPicker, FEELS, tagsNote, setPips, popLastPip, floater, rest};
+  /* ---------- flow scaffold ----------
+     Shared by every flow: set pips, the pixel scene with Pip, the log reward,
+     rest view and view swapping. cfg: {hold, work, w, h, scale, kb}
+     Returns an API the flow builds its entry view on. */
+  function flow(ex, body, ctx, cfg){
+    const w = cfg.w||40, hh = cfg.h||38, sc = cfg.scale||4;
+    const sessSets = () => Sessions.setsOf(ctx.session()).filter(e=>e.ex===ex.id);
+    body.innerHTML = "";
+    const wrap = h("div","fl"), pipsBox = h("div","fl-top"), scene = h("div","scene");
+    const cv = h("canvas","px scene-c"); cv.setAttribute("aria-hidden","true");
+    cv.style.width = w*sc+"px"; cv.style.height = hh*sc+"px"; scene.style.height = (hh*sc+8)+"px";
+    scene.append(cv, h("div","scene-floor"));
+    if(cfg.noFloor) scene.lastChild.hidden = true;
+    const stage = h("div","fl-stage");
+    wrap.append(pipsBox, scene, stage); body.appendChild(wrap);
+    const pip = Pixel.mascot(cv, {w, h:hh, clip:cfg.hold, kb:cfg.kb||0, still: !Juice.fx().idle});
+
+    function renderPips(){
+      const n = sessSets().length;
+      pipsBox.innerHTML = ""; pipsBox.appendChild(setPips(n, n ? "Set "+(n+1)+" next" : "First set"));
+      return pipsBox.firstChild;
+    }
+    renderPips();
+
+    function swap(fresh){
+      const old = stage.firstChild;
+      if(old){
+        old.animate([{opacity:1, transform:"none"},{opacity:0, transform:"translateY(-12px) scale(.97)"}], {duration:140, easing:"ease-in"}).onfinish = () => old.remove();
+        old.style.position = "absolute"; old.style.width = "100%"; old.style.top = "0";
+      }
+      stage.appendChild(fresh);
+      Juice.anim(fresh, [{opacity:0, transform:"translateY(16px)"},{opacity:1, transform:"none"}], "bouncy", {delay:60, fill:"backwards"});
+      ctx.scrollTop();
+    }
+
+    /* Pip does one rep now (queued if already moving), e.g. per tap */
+    function rep(){
+      const clip = Pixel.CLIPS[cfg.work];
+      if(pip.clip===cfg.work && pip.once){
+        const n = Math.floor((performance.now()-pip.start)/clip.dur);
+        pip.loops = Math.min(pip.loops+1, n+2);
+      } else pip.play(cfg.work, {once:true, loops:1, then:cfg.hold});
+    }
+
+    /* save + reward. fields: the entry's numbers. amount: floating text */
+    let busy = false;
+    function log(btn, fields, amount, reps, onRest){
+      if(busy) return null;
+      busy = true;
+      const s = ctx.ensureSession();
+      const before = Streak.today();
+      const e = normalizeEntry(Object.assign({date:todayISO(), ex:ex.id, session:s.id, t:Date.now()}, fields));
+      commit(e, true);
+      btn.classList.add("down"); setTimeout(()=>btn.classList.remove("down"), 120);
+      Juice.sfx("log"); Juice.haptic("success");
+      const r = btn.getBoundingClientRect();
+      Juice.confetti(r.left + r.width/2, r.top + 6, [ex.color, "#FFFFFF", "#FFD23F", Pixel.shade(ex.color, .4)], 40);
+      floater(amount, r.left + r.width/2, r.top - 18, ex.color);
+      popLastPip(renderPips());
+      const times = Math.min(3, Math.max(1, reps||1));
+      pip.play(cfg.work, {once:true, loops:times, then:"cheer"});
+      setTimeout(()=>{ if(pip.clip==="cheer") pip.play(cfg.hold); }, Pixel.CLIPS[cfg.work].dur*times + 1500);
+      // the day now counts toward the streak? celebrate that more than the numbers
+      const after = Streak.today();
+      if(!before.counted && after.counted) setTimeout(()=>Streak.celebrate(btn), 700);
+      setTimeout(()=>{ restView(e, onRest); busy = false; }, 420);
+      return e;
+    }
+
+    function restView(e, onNext){
+      const v = h("div","fl-rest");
+      v.innerHTML = '<div class="fl-done">Set '+sessSets().length+' ✓ <b>'+escapeHTML(QL.describe(e, ex))+'</b></div>';
+      const timer = rest(ex.restSec || 90);
+      v.appendChild(timer.el);
+      const next = h("button","pxbtn ql-wide primary",'<span class="face">Next set →</span>');
+      const other = h("button","pxbtn ql-wide",'<span class="face">Other exercise</span>');
+      const done = h("button","pxbtn ql-wide good",'<span class="face">Finish workout ✓</span>');
+      [next, other, done].forEach(b=>b.type="button");
+      next.onclick = () => { timer.stop(); Juice.press(next, "select", "select"); pip.play(cfg.hold); onNext(); };
+      other.onclick = () => { timer.stop(); Juice.sfx("select"); ctx.goPicker(); };
+      done.onclick = () => { timer.stop(); Juice.sfx("select"); ctx.goFinish(); };
+      v.append(next, other, done);
+      swap(v);
+    }
+
+    /* common bottom of an entry view: feel, tags, log button */
+    function extras(v, onLog){
+      const feel = feelPicker(0), tags = tagsNote();
+      v.append(h("div","fl-q","How did it feel?"), feel.el, tags.el);
+      const btn = h("button","pxbtn ql-wide primary logbtn",'<span class="face">Log set ✓</span>');
+      btn.type = "button"; btn.onclick = () => onLog(btn, {feel:feel.get(), tags:tags.tags(), note:tags.note()});
+      v.appendChild(btn);
+      return btn;
+    }
+    function nope(btn, msg){
+      Juice.anim(btn, [{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"none"}], "bouncy");
+      Juice.sfx("back"); toast(msg);
+    }
+    return {pip, cv, stage, sessSets, renderPips, swap, rep, log, extras, nope};
+  }
+
+  return {h, odometer, stepper, feelPicker, FEELS, tagsNote, setPips, popLastPip, floater, rest, flow};
 })();

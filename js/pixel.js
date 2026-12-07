@@ -205,12 +205,17 @@ const Pixel = (() => {
     const neckX = hipX + Math.sin(lean)*D.torso, neckY = hipY - Math.cos(lean)*D.torso;
     const shY = neckY + 1.6;
     const shLX = neckX - D.shoulderW, shRX = neckX + D.shoulderW;
+    if(pose.bar!=null){ // pull-up bar, behind everything
+      part(b, [{x1:-2,y1:pose.bar,x2:b.w+2,y2:pose.bar,r:1}], (x,y,inf,e)=> e.top ? IRONH : e.edge ? IRON : IRONL, o);
+    }
 
     // legs
     const legs = [-1,1].map(side=>{
       const hx = hipX + side*D.hipW, a = side<0 ? pose.ll : pose.rl, k = side<0 ? pose.lk : pose.rk;
       // knee bends "forward" (towards the viewer) so in front view it reads as the leg shortening
-      const [kx,ky,fx,fy] = limb(hx, hipY, side, a||0, -(k||0)*0.5, D.thigh, D.shin - (k||0)/60);
+      const ft = side<0 ? pose.lf : pose.rf;   // a foot target keeps the foot planted (squats): knees go out
+      const [kx,ky,fx,fy] = ft ? ik(hx, hipY, ft.x, ft.y, D.thigh, D.shin, side>0)
+        : limb(hx, hipY, side, a||0, -(k||0)*0.5, D.thigh, D.shin - (k||0)/60);
       return {hx,kx,ky,fx,fy,side};
     });
     legs.forEach(L=>{
@@ -233,7 +238,10 @@ const Pixel = (() => {
     // arms (drawn after torso so they overlap it)
     [[-1,shLX,pose.la,pose.le],[1,shRX,pose.ra,pose.re]].forEach(([side,sx,a,eb])=>{
       // fk < 1 foreshortens the forearm (pointing toward the viewer, e.g. mid-curl)
-      const [ex,ey,hx,hy] = limb(sx, shY, side, a||0, eb||0, D.upper, D.fore*(pose.fk==null?1:pose.fk));
+      const al = pose.al||1, tgt = side<0 ? pose.lh : pose.rh;
+      // a hand target (e.g. gripping a bar) is reached with IK; elbows point outward
+      const [ex,ey,hx,hy] = tgt ? ik(sx, shY, tgt.x, tgt.y, D.upper*al, D.fore*al, side>0)
+        : limb(sx, shY, side, a||0, eb||0, D.upper*al, D.fore*al*(pose.fk==null?1:pose.fk));
       part(b, [
         {x1:sx,y1:shY,x2:ex,y2:ey,r:D.armR+.25},
         {x1:ex,y1:ey,x2:hx,y2:hy,r:D.armR},
@@ -282,19 +290,34 @@ const Pixel = (() => {
       const [kx,ky,ax,ay] = ik(hx,hy,foot.x,foot.y,D.thigh,D.shin,true);
       part(b, [{x1:hx,y1:hy,x2:kx,y2:ky,r:D.legR+.1},{x1:kx,y1:ky,x2:ax,y2:ay,r:D.legR-.2}],
         (x,y,inf,e)=> inf.s===0 && inf.t<.55 ? (e.edge?C.shortsD:C.shorts) : (e.edge?C.S:C.s), o);
-      part(b, [{x1:ax-.4,y1:ay+.5,x2:ax+1.9,y2:ay+.7,r:1.35}],
-        (x,y,inf,e)=> y>=Math.round(ay+1.6) ? C.sole : (e.edge?C.shoeD:C.shoe), o);
+      // shoe: 0 = pointing forward on the floor, 70 = on the toes (plank), 180 = pointing back (kneeling)
+      const sa = (pose.shoeA||0)*DEG, sx = Math.cos(sa), sy = Math.sin(sa);
+      part(b, [{x1:ax-.4*sx,y1:ay+.5,x2:ax+2.2*sx,y2:ay+.5+2.2*sy,r:1.35}],
+        (x,y,inf,e)=> (!pose.shoeA && y>=Math.round(ay+1.6)) ? C.sole : (e.edge?C.shoeD:C.shoe), o);
     };
-    const arm = (a, eb, C, len=1) => {
-      const r1 = a*DEG, r2 = (a+(eb||0))*DEG;
-      const ex = shX + Math.sin(r1)*D.upper*len, ey = shY + Math.cos(r1)*D.upper*len;
-      const hx = ex + Math.sin(r2)*D.fore*len, hy = ey + Math.cos(r2)*D.fore*len;
+    const al = pose.al||1;
+    // ab wheel: hands sit on a wheel that rolls on the floor; the arm angle follows from shoulder height
+    let wheel = null;
+    if(pose.wheel){
+      const R = pose.wheel, wy = (pose.floor||36.8) - R, L = (D.upper+D.fore)*al*.97;
+      const dy = wy - shY, a = dy>=L ? 0 : Math.acos(Math.max(-1, dy/L));
+      wheel = {x: shX + Math.sin(a)*L, y: wy, R};
+    }
+    const arm = (a, eb, C, len=al, tgt) => {
+      let ex, ey, hx, hy, r2;
+      if(tgt){ [ex,ey,hx,hy] = ik(shX, shY, tgt.x, tgt.y, D.upper*len, D.fore*len, !!pose.elbowFwd); r2 = Math.atan2(hx-ex, hy-ey); }
+      else {
+        const r1 = a*DEG; r2 = (a+(eb||0))*DEG;
+        ex = shX + Math.sin(r1)*D.upper*len; ey = shY + Math.cos(r1)*D.upper*len;
+        hx = ex + Math.sin(r2)*D.fore*len; hy = ey + Math.cos(r2)*D.fore*len;
+      }
       part(b, [{x1:shX,y1:shY,x2:ex,y2:ey,r:D.armR+.25},{x1:ex,y1:ey,x2:hx,y2:hy,r:D.armR},{x1:hx,y1:hy,r:D.armR+.35,z:1}],
         (x,y,inf,e)=> inf.s===0 && inf.t<.6 ? (e.edge?C.shirtD:C.shirt) : (e.edge?C.S:C.s), o);
       return [hx,hy,r2];
     };
+    const nh = wheel ? {x:wheel.x, y:wheel.y} : pose.nh, fh = wheel ? {x:wheel.x-.6, y:wheel.y} : pose.fh;
     leg(ff, F);
-    if(pose.fa!=null) arm(pose.fa, pose.fe, F);
+    if(pose.fa!=null || fh) arm(pose.fa, pose.fe, F, al, fh);
     part(b, [{x1:hipX-.3,y1:hipY-.2,x2:hipX+.6,y2:hipY-.2,r:2.6}], (x,y,inf,e)=> e.edge?P.shortsD:P.shorts, o);
     part(b, [{x1:hipX+Math.sin(lean)*1.4,y1:hipY-Math.cos(lean)*1.4,x2:neckX,y2:neckY+Math.cos(lean)*1.1,r:3.4}],
       (x,y,inf,e)=> e.edge?P.shirtD:P.shirt, o);
@@ -317,7 +340,16 @@ const Pixel = (() => {
         (x,y,inf,e)=> e.edge?IRON:IRONL, o);
       part(b, [{x1:cx,y1:cy,r:R}], (x,y,inf,e)=> e.top ? IRONH : e.edge ? IRON : IRONL, o);
     }
-    if(pose.na!=null) arm(pose.na, pose.ne, P);
+    if(wheel){
+      // arm first, then the wheel over it, then the hand on the handle: the wheel stays readable
+      arm(pose.na, pose.ne, P, al, nh);
+      const W = wheel, spin = -W.x / W.R;
+      part(b, [{x1:W.x,y1:W.y,r:W.R}], (x,y,inf,e)=> e.top ? "#FF8A8E" : e.edge ? "#C83A44" : "#FF5A5F", o);
+      part(b, [{x1:W.x,y1:W.y,r:W.R*.42}], ()=> IRONL, null);
+      b.set(Math.round(W.x + Math.cos(spin)*W.R*.72 - .5), Math.round(W.y + Math.sin(spin)*W.R*.72 - .5), "#FFFFFF");
+      part(b, [{x1:W.x,y1:W.y-.2,r:1.25}], (x,y,inf,e)=> e.edge?P.S:P.s, o, {thin:true});
+    }
+    else if(pose.na!=null || nh) arm(pose.na, pose.ne, P, al, nh);
     if(inner) leg(nf, P);
   }
 
@@ -342,7 +374,61 @@ const Pixel = (() => {
   const pose = o => Object.assign({}, STAND, o);
   const SIDE = {view:"side", x:18, y:27, lean:2, na:4, ne:4, fa:2, fe:4, nf:{x:18.6,y:35}, ff:{x:17.2,y:35}, face:"normal"};
   const side = o => Object.assign({}, SIDE, o);
+  /* ----- bodyweight poses, built from geometry so the body line stays true ----- */
+  const FLOOR = 36.8;
+  // push-up: feet, hips and shoulders on one straight line at angle th (deg above the floor); hands planted
+  const PUSH_FOOT = {x:4, y:35.4}, PUSH_HAND = {x:15.8, y:FLOOR-1.7};
+  function plank(th, o={}){
+    const r = th*DEG, L = 8.0;
+    const x = PUSH_FOOT.x + Math.cos(r)*L, y = PUSH_FOOT.y - Math.sin(r)*L - .4;
+    return side(Object.assign({x, y, lean:90-th, nf:{...PUSH_FOOT}, ff:{x:PUSH_FOOT.x-.8, y:PUSH_FOOT.y},
+      nh:{...PUSH_HAND}, fh:{x:PUSH_HAND.x-.8, y:PUSH_HAND.y}, al:.9, shoeA:70, na:null, fa:null}, o));
+  }
+  // ab wheel: kneeling, knee on the floor as a pivot; th = thigh angle from vertical
+  const KNEE = {x:11.5, y:FLOOR-1.6}, AB_FOOT = {x:7.4, y:FLOOR-1.3};
+  function kneel(th, lean, o={}){
+    const r = th*DEG, x = KNEE.x + Math.sin(r)*4.2, y = KNEE.y - Math.cos(r)*4.2 - .4;
+    return side(Object.assign({x, y, lean, nf:{...AB_FOOT}, ff:{x:AB_FOOT.x-.8, y:AB_FOOT.y}, wheel:3.4, floor:FLOOR,
+      al:.98, shoeA:180, na:null, fa:null}, o));
+  }
+  // pull-up (front view, taller canvas): hands fixed on the bar, long cartoon arms
+  const BAR = 17, GRIP = 9.6;
+  function hang(lift, o={}){
+    const hipY = 38.8 - lift;
+    return pose(Object.assign({x:20, y:hipY, bar:BAR, al:1.96, lh:{x:20-GRIP, y:BAR+.6}, rh:{x:20+GRIP, y:BAR+.6},
+      ll:3, rl:3, lk:18, rk:18}, o));
+  }
+
+  // squat (front view): d = depth 0..1
+  const SQ_FOOT = 4.8;
+  function squat(d, o={}){
+    const x = 20, fy = 35.2;
+    return pose(Object.assign({x, y:27 + d*4.6, lf:{x:x-SQ_FOOT, y:fy}, rf:{x:x+SQ_FOOT, y:fy},
+      la:8 + d*44, ra:8 + d*44, le:2 - d*150, re:2 - d*150, hy:d*.6}, o));
+  }
+
   const CLIPS = {
+    pushHold: {dur:2000, keys:[{t:0,p:plank(32)},{t:.5,p:plank(31,{hy:.3})}]},
+    // lower with control, a short pause, then press up
+    pushUp: {dur:1000, keys:[
+      {t:0,   p:plank(32)},
+      {t:.45, p:plank(7.5, {hy:-3.6, face:"effort"})},
+      {t:.55, p:plank(7.5, {hy:-3.6, face:"effort"})},
+      {t:.85, p:plank(31)}]},
+    abHold: {dur:2000, keys:[{t:0,p:kneel(0, 45)},{t:.5,p:kneel(0, 46, {hy:.3})}]},
+    // roll out slowly with a flat back, roll back in by pulling with the abs
+    abRoll: {dur:1800, keys:[
+      {t:0,   p:kneel(0, 45)},
+      {t:.45, p:kneel(50, 78, {hy:-3, face:"effort"})},
+      {t:.55, p:kneel(50, 78, {hy:-3, face:"effort"})},
+      {t:.9,  p:kneel(2, 47)}]},
+    pullHang: {dur:2200, keys:[{t:0,p:hang(0)},{t:.5,p:hang(.4,{lk:22,rk:22})}]},
+    // dead hang → chin over the bar, controlled lowering
+    pullUp: {dur:1300, keys:[
+      {t:0,   p:hang(0)},
+      {t:.4,  p:hang(16, {face:"effort", lk:26, rk:26, ll:6, rl:6})},
+      {t:.52, p:hang(16, {face:"happy", lk:26, rk:26, ll:6, rl:6})},
+      {t:.9,  p:hang(.6)}]},
     dbHold: {dur:1800, keys:[{t:0,p:pose({x:20,la:12,ra:12,le:2,re:2,db:1})},{t:.5,p:pose({x:20,y:27.5,la:13,ra:13,le:4,re:4,db:1,hy:.4})}]},
     dbCurl: {dur:1100, keys:[
       {t:0,  p:pose({x:20,la:12,ra:12,le:2,re:2,fk:1,db:1})},
@@ -360,6 +446,13 @@ const Pixel = (() => {
       {t:.52, p:side({x:18.4, y:26.9, lean:-3, na:92, ne:0, fa:92, fe:0, kb:3, face:"o"})},
       {t:.72, p:side({x:17.6, y:27.1, lean:6, na:38, ne:0, fa:38, fe:0, kb:3, face:"normal"})},
       {t:.88, p:side({x:15.4, y:28.1, lean:42, na:-6, ne:0, fa:-6, fe:0, kb:3, face:"effort", inner:1})}]},
+    // generic bodyweight squat (front view): feet planted, knees track out, arms reach forward to balance
+    squatHold: {dur:1900, keys:[{t:0,p:squat(0)},{t:.5,p:squat(.06,{hy:.3})}]},
+    squat: {dur:1200, keys:[
+      {t:0,   p:squat(0)},
+      {t:.42, p:squat(1, {face:"effort"})},
+      {t:.54, p:squat(1, {face:"effort"})},
+      {t:.9,  p:squat(.02)}]},
     idle:  {dur:1800, keys:[{t:0,p:pose({})},{t:.5,p:pose({y:27.6,la:8,ra:8,le:8,re:8,hy:.4})}]},
     wave:  {dur:900, keys:[
       {t:0,  p:pose({ra:150,re:-30,la:10,lean:-2})},

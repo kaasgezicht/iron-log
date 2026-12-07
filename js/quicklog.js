@@ -63,11 +63,17 @@ const QL = (() => {
     if(n===g) return "Weekly goal done! "+n+" of "+g;
     return n+" days this week. Bonus!";
   }
-  function renderWeek(){ el("ql-week").innerHTML = pipsHTML() + "<span>"+weekText()+"</span>"; }
+  function renderWeek(){
+    el("ql-week").innerHTML = pipsHTML() + "<span>"+weekText()+"</span>";
+    Streak.render(el("ql-streak"));
+    Reminders.sync();
+  }
 
   function bubbleText(){
     const n = weekDays(), g = goal(), today = state.entries.some(e=>e.date===todayISO());
     if(today) return "Back for more? Love it.";
+    const st = Streak.compute();
+    if(st.status==="due") return "Streak day! 5 reps keeps your "+st.current+"-day streak.";
     if(n===0) return "New week, fresh start. Let's go!";
     if(n<g) return "Day "+(n+1)+" of "+g+" this week. You've got this!";
     return "Goal already done. Extra credit!";
@@ -334,6 +340,8 @@ const QL = (() => {
     m.play("cheer", {once:true, loops:2});
     const title = UI.h("div","ql-title center", stale ? "Earlier workout" : "Workout done!");
     const list = UI.h("ul","fin-list", summary(s));
+    const st = Streak.compute(), streak = UI.h("div","ql-streak fin-streak");
+    if(st.status==="done") Streak.render(streak); else streak.hidden = true;
     const q = UI.h("div","ql-sub center fin-q", stale ? "You trained earlier. How are you feeling mentally now?" : "How are you feeling mentally now?");
     const before = UI.h("div","fin-before", s.before!=null ? "Before: <b>"+s.before+"</b> · "+Mood.LABELS[s.before] : "");
     const lbl = UI.h("div","mood-lbl","&nbsp;");
@@ -343,7 +351,7 @@ const QL = (() => {
       m.face = Mood.face(v); m.redraw(); saveB.disabled = false; }});
     saveB.onclick = () => { Sessions.finish(s, pk.get()); result(s, body, m); };
     skip.onclick = () => { Sessions.finish(s, null); Juice.sfx("tap"); after(); };
-    body.append(cv, title, list, q, before, pk.el, lbl, saveB, skip);
+    body.append(cv, title, list, streak, q, before, pk.el, lbl, saveB, skip);
     [...body.children].forEach((c,i)=>Juice.anim(c,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],"bouncy",{delay:120+i*40,fill:"backwards"}));
   }
   function result(s, body, m){
@@ -358,7 +366,7 @@ const QL = (() => {
     nice.onclick = () => { Juice.press(nice, "select", "select"); after(); };
     r.appendChild(nice);
     // swap the question for the result
-    [...body.children].slice(3).forEach(c=>c.remove());
+    [...body.children].slice(4).forEach(c=>c.remove());
     body.appendChild(r);
     Juice.anim(r, [{opacity:0, transform:"scale(.8)"},{opacity:1, transform:"none"}], "bouncy");
     if(up){ const b = r.querySelector(".fin-arrow").getBoundingClientRect(); Juice.confetti(b.left+b.width/2, b.top+10, null, 44); }
@@ -452,6 +460,15 @@ const QL = (() => {
     el("p-shake").checked = fx.shake;
     el("p-idle").checked = fx.idle;
     el("p-classic").checked = classicOn();
+    syncRemind();
+  }
+  async function syncRemind(){
+    const on = !!S().remind && typeof Notification!=="undefined" && Notification.permission==="granted";
+    el("p-remind").checked = on;
+    el("p-remind-test").hidden = !on;
+    const st = await Reminders.status();
+    el("p-remind-status").textContent = st.text;
+    el("p-remind-status").classList.toggle("warn", !!S().remind && !st.ok);
   }
   function bindPrefs(){
     const sheet = el("prefs");
@@ -470,6 +487,17 @@ const QL = (() => {
         if(k==="idle") applyIdle(); };
     });
     el("p-classic").onchange = e => { S().classic = e.target.checked; save(true); applyClassic(); };
+    el("p-remind").onchange = async e => {
+      if(e.target.checked){
+        const ok = await Reminders.enable();
+        if(ok){ Juice.sfx("select"); Juice.haptic("select"); } else toast("Notifications weren't allowed");
+      } else { await Reminders.disable(); Juice.sfx("tap"); }
+      syncRemind();
+    };
+    el("p-remind-test").onclick = async () => {
+      Juice.sfx("tap");
+      if(!await Reminders.test()) toast("Allow notifications first");
+    };
   }
 
   /* ---------- init ---------- */
@@ -497,6 +525,7 @@ const QL = (() => {
     // pressing the + also shows the phone keyboard focus ring; make the hero button feel physical on touch
     el("ql-plus").addEventListener("pointerdown", ()=>Juice.sfx("press"));
     if(history.state && history.state.v) history.replaceState(null, ""); // reloaded while open
+    Reminders.refresh();
     if(!S().weeklyGoal) hello();
     else if(Sessions.stalePending()) setTimeout(()=>open({auto:true}), 400); // ask about an unfinished workout
   }

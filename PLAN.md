@@ -263,6 +263,27 @@ separate flow: the screen shows an **L | R** toggle and logs both sides as one s
 | **Stickers** for behaviour (early, 10th session, comeback after a break, wrote a note) | Small, unpredictable rewards | They never expire and are never taken away |
 | **Comeback welcome** after a 2+ week break: "Welcome back! Start light." | Removes shame, prevents injury | Suggests 80 % of last time's weight |
 
+### 4d. Training-day streak + reminders (built in session 2)
+
+- **A training day counts** once that day has **5+ reps of anything** (all
+  exercises added up) **or 30+ seconds of timed work**. Tiny days count on
+  purpose: showing up is the habit.
+- **The streak** is a chain of counted days with **at most one rest day in a
+  row** between them (Mon → Wed keeps it, Mon → Thu breaks it). Shown under
+  the weekly pips with a pixel flame: *today counts* / *rest day, train
+  tomorrow* / *train today, 5 reps is enough* (flame flickers) / broken →
+  *Best streak: N · 5 reps today starts a new one* (grey flame, no red).
+- The moment a log makes today count: a **"Day counted!"** popup with a flame,
+  cheer and confetti. Flow B shows "🔥 N more reps and today counts" until then.
+- **Reminders** (Settings → Training reminders, off by default):
+  Periodic Background Sync wakes the service worker about twice a day. It
+  shows a notification only if the last training day was **2+ days ago**,
+  the time is **07:00–21:00**, the app isn't open on screen, and no reminder
+  was shown in the **last 2 days** (so a long break never becomes daily
+  nagging). Needs Chrome on Android with the app installed; the settings line
+  says what's missing otherwise. The page keeps the state the worker needs in
+  the `ironlog-meta` cache (`js/remind.js`, `sw.js`).
+
 Copy tone: warm, short, a bit silly. "Showed up. That's the hard part." Never
 "You missed…", "Don't lose your streak!" or red text.
 
@@ -494,3 +515,24 @@ deployable app. Each starts from this plan.
   exercise editor later).
 - Entries gained optional `feel`, `tags`, `session`, `t` (timestamp).
   **Classic mode now defaults to off.**
+
+### Session 2 – done
+- **Flow B** `js/flows/bodyweight.js`: a big tap pad (counts on pointer-down,
+  rising-pitch blip, subtle tap haptic, Pip does one rep per tap, queued when
+  tapping fast). Ghost "last time N" with a progress bar; reaching it pops
+  "matched! ✓", one more "beat it! +1". −1, "↺ N like last time",
+  "+ add weight" chip that opens a kg stepper, L/R side toggle for one-sided
+  exercises. Logs through the shared `UI.flow` scaffold (also used by Flow A
+  now: pips, scene, reward, rest view).
+- **Animations:** push-up and ab-wheel rollout on the side rig (geometry
+  helpers `plank()`, `kneel()` keep the body line and planted hands/knees),
+  pull-up on the front rig with a bar (`hang()`), and a generic **squat**
+  (front view, feet planted with leg IK, knees out) for any other bodyweight
+  exercise.
+- **Streak + reminders** (section 4d): `js/streak.js`, `js/remind.js`,
+  service worker `periodicsync` + `notificationclick`, monochrome
+  notification badge `icons/badge-96.png`. Finish panel shows the streak.
+- Tested: streak rules (4 vs 5 reps, 29 vs 30 s, one vs two rest days),
+  reminder decisions fired through DevTools (off, trained yesterday, due,
+  same-day repeat, long break, never trained, outside hours), tap flow on a
+  Pixel 7 viewport in light and dark mode, PWA still installable and offline.

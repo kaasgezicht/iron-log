@@ -38,6 +38,7 @@
     <div style="width:60px"></div>
   </div>
   <div class="ql-week" id="ql-week"></div>
+  <div class="ql-streak" id="ql-streak"></div>
 </section>
 <div class="grid2" id="classic">
   <section class="card">
@@ -274,6 +275,9 @@
     <h2>Settings</h2>
     <div class="prefrow"><div class="t">Weekly goal<em>Training days per week. Two is a great start.</em></div>
       <div class="stepper"><button class="ghost" id="p-goal-dn" aria-label="Fewer days">−</button><output id="p-goal">2</output><button class="ghost" id="p-goal-up" aria-label="More days">+</button></div></div>
+    <div class="eyebrow prefsub">Reminders</div>
+    <label class="prefrow"><span class="t">Training reminders<em id="p-remind-status">A nudge after 2 days without training</em></span><input type="checkbox" class="switch" id="p-remind"></label>
+    <div class="prefnote"><button class="ghost" id="p-remind-test" hidden>Send a test reminder</button></div>
     <div class="eyebrow prefsub">Effects</div>
     <label class="prefrow"><span class="t">Sounds<em>Little 8-bit blips and cheers</em></span><input type="checkbox" class="switch" id="p-sound"></label>
     <label class="prefrow"><span class="t">Vibration<em>Short, subtle taps (Android)</em></span><input type="checkbox" class="switch" id="p-haptics"></label>
@@ -294,7 +298,10 @@
 <script src="js/app.js"></script>
 <script src="js/flows/common.js"></script>
 <script src="js/session.js"></script>
+<script src="js/streak.js"></script>
+<script src="js/remind.js"></script>
 <script src="js/flows/weighted.js"></script>
+<script src="js/flows/bodyweight.js"></script>
 <script src="js/quicklog.js"></script>
 </body>
 </html>

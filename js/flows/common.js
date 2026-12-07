@@ -223,6 +223,8 @@ const UI = (() => {
     const stage = h("div","fl-stage");
     wrap.append(pipsBox, scene, stage); body.appendChild(wrap);
     const pip = Pixel.mascot(cv, {w, h:hh, clip:cfg.hold, kb:cfg.kb||0, still: !Juice.fx().idle});
+    const mode = () => Coach.mode(ctx.session());
+    Juice.level(mode());
 
     function renderPips(){
       const n = sessSets().length;
@@ -253,18 +255,22 @@ const UI = (() => {
 
     /* save + reward. fields: the entry's numbers. amount: floating text */
     let busy = false;
-    function log(btn, fields, amount, reps, onRest){
+    function log(btn, fields, amount, reps, onRest, info={}){
       if(busy) return null;
       busy = true;
       const s = ctx.ensureSession();
+      const md = mode(), prevSet = sessSets().slice(-1)[0];
       const before = Streak.today();
       const e = normalizeEntry(Object.assign({date:todayISO(), ex:ex.id, session:s.id, t:Date.now()}, fields));
       commit(e, true);
       btn.classList.add("down"); setTimeout(()=>btn.classList.remove("down"), 120);
       Juice.sfx("log"); Juice.haptic("success");
       const r = btn.getBoundingClientRect();
-      Juice.confetti(r.left + r.width/2, r.top + 6, [ex.color, "#FFFFFF", "#FFD23F", Pixel.shade(ex.color, .4)], 40);
-      floater(amount, r.left + r.width/2, r.top - 18, ex.color);
+      // gentle days: the first set of the workout gets the full party, after that it stays calm
+      const firstOfSession = Sessions.setsOf(s).length===1;
+      const calm = md==="gentle" && !firstOfSession;
+      Juice.confetti(r.left + r.width/2, r.top + 6, [ex.color, "#FFFFFF", "#FFD23F", Pixel.shade(ex.color, .4)], calm ? 16 : 40);
+      if(!calm) floater(amount, r.left + r.width/2, r.top - 18, ex.color);
       popLastPip(renderPips());
       const times = Math.min(3, Math.max(1, reps||1));
       pip.play(cfg.work, {once:true, loops:times, then:"cheer"});
@@ -272,24 +278,34 @@ const UI = (() => {
       // the day now counts toward the streak? celebrate that more than the numbers
       const after = Streak.today();
       if(!before.counted && after.counted) setTimeout(()=>Streak.celebrate(btn), 700);
-      setTimeout(()=>{ restView(e, onRest); busy = false; }, 420);
+      // "Max" on a gentle day, or two "Max" sets in a row: suggest wrapping up
+      const wrap = e.feel===4 && (md==="gentle" || (prevSet && prevSet.feel===4));
+      const info2 = {md, first:firstOfSession, beat:!!info.beat && md!=="gentle", wrap,
+        startDelay: Math.max(0, Pixel.CLIPS[cfg.work].dur*times + 1200)};
+      setTimeout(()=>{ restView(e, onRest, info2); busy = false; }, 420);
       return e;
     }
 
-    function restView(e, onNext){
+    function restView(e, onNext, info={}){
       const v = h("div","fl-rest");
-      v.innerHTML = '<div class="fl-done">Set '+sessSets().length+' ✓ <b>'+escapeHTML(QL.describe(e, ex))+'</b></div>';
-      const timer = rest(ex.restSec || 90);
+      const seconds = (ex.restSec || 90) + (info.md==="gentle" ? 30 : 0);
+      const coach = Coach.rest({F:api, cfg, ex, entry:e, seconds, md:info.md, first:info.first, beat:info.beat, wrap:info.wrap, startDelay:info.startDelay});
+      v.appendChild(coach.el);
+      v.insertAdjacentHTML("beforeend", '<div class="fl-done">Set '+sessSets().length+' ✓ <b>'+escapeHTML(QL.describe(e, ex))+'</b></div>');
+      const timer = rest(seconds);
+      if(info.md==="gentle") timer.el.querySelector(".rest-lbl").textContent = "Rest · take all the time you need";
       v.appendChild(timer.el);
       const next = h("button","pxbtn ql-wide primary",'<span class="face">Next set →</span>');
       const other = h("button","pxbtn ql-wide",'<span class="face">Other exercise</span>');
       const done = h("button","pxbtn ql-wide good",'<span class="face">Finish workout ✓</span>');
       [next, other, done].forEach(b=>b.type="button");
-      next.onclick = () => { timer.stop(); Juice.press(next, "select", "select"); pip.play(cfg.hold); onNext(); };
-      other.onclick = () => { timer.stop(); Juice.sfx("select"); ctx.goPicker(); };
-      done.onclick = () => { timer.stop(); Juice.sfx("select"); ctx.goFinish(); };
-      v.append(next, other, done);
+      next.onclick = () => { timer.stop(); coach.stop(); Juice.press(next, "select", "select"); pip.play(cfg.hold); onNext(); };
+      other.onclick = () => { timer.stop(); coach.stop(); Juice.sfx("select"); ctx.goPicker(); };
+      done.onclick = () => { timer.stop(); coach.stop(); Juice.sfx("select"); ctx.goFinish(); };
+      if(info.wrap){ done.classList.add("suggest"); v.append(done, next, other); }
+      else v.append(next, other, done);
       swap(v);
+      coach.start();
     }
 
     /* common bottom of an entry view: feel, tags, log button */
@@ -305,7 +321,8 @@ const UI = (() => {
       Juice.anim(btn, [{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"none"}], "bouncy");
       Juice.sfx("back"); toast(msg);
     }
-    return {pip, cv, stage, sessSets, renderPips, swap, rep, log, extras, nope};
+    const api = {pip, cv, stage, sessSets, renderPips, swap, rep, log, extras, nope, mode};
+    return api;
   }
 
   return {h, odometer, stepper, feelPicker, FEELS, tagsNote, setPips, popLastPip, floater, rest, flow};

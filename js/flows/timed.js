@@ -66,7 +66,8 @@ Flows.timed = (() => {
       if(dist==null) dist = prev ? prev.dist||0 : 0;
       const ms = {L:0, R:0, one:0};
       let side = sides[0], run = null, raf = 0;
-      const ghostOf = sd => !prev ? 0 : (sd==="one" ? totalSec(prev) : (sd==="L" ? prev.secL : prev.secR) || 0) * 1000;
+      const gentle = F.mode()==="gentle";              // gentle day: no targets, no ghost
+      const ghostOf = sd => !prev || gentle ? 0 : (sd==="one" ? totalSec(prev) : (sd==="L" ? prev.secL : prev.secR) || 0) * 1000;
       const passed = {L:false, R:false, one:false};
       const target = () => (ex.setSec || 60) * 1000;
       const total = () => ms.L + ms.R + ms.one;
@@ -134,7 +135,7 @@ Flows.timed = (() => {
         const g = ghostOf(side);
         if(countdown){ ghost.textContent = "count down from "+fmtTime(target()/1000); bar.style.width = Math.min(100, t/target()*100)+"%"; }
         else if(g){ ghost.textContent = (t>=g ? "last time "+fmtTime(g/1000)+" ✓" : "last time "+fmtTime(g/1000)); bar.style.width = Math.min(100, t/g*100)+"%"; }
-        else { ghost.textContent = prev ? "no time for this side last time" : "first time, any time is great"; bar.style.width = "0"; }
+        else { ghost.textContent = gentle ? "no targets today" : prev ? "no time for this side last time" : "first time, any time is great"; bar.style.width = "0"; }
         clock.classList.toggle("beat", !countdown && !!g && t>=g);
         clock.classList.toggle("running", !!run);
         const other = sides.find(sd=>sd!==side && sd!=="one");
@@ -227,7 +228,8 @@ Flows.timed = (() => {
         if(total()<=0 && !(ex.dist && dist>0)) return F.nope(btn, "Start the timer first");
         const fields = ex.uni ? {secL:secs("L"), secR:secs("R"), sec:0} : {sec:secs("one")};
         Object.assign(fields, {weight:kg||0, dist:ex.dist ? dist : 0}, extra);
-        F.log(btn, fields, "+"+fmtTime(Math.round(total()/1000)), 2, () => F.swap(entryView()));
+        F.log(btn, fields, "+"+fmtTime(Math.round(total()/1000)), 2, () => F.swap(entryView()),
+          {beat: !!prev && total()/1000 > totalSec(prev) + .5});
       });
       idlePose(); paint();
       return v;

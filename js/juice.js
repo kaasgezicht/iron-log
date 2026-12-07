@@ -47,11 +47,15 @@ const Juice = (() => {
 
   /* ---------- sound: tiny 8-bit synth, no audio files ---------- */
   let ctx = null, master = null;
+  /* mood level: gentle days are quieter and calmer, good days a little louder */
+  const LEVELS = {gentle:{gain:.32, confetti:.5}, steady:{gain:.5, confetti:1}, up:{gain:.56, confetti:1.3}};
+  let lvl = LEVELS.steady;
+  function level(mode){ lvl = LEVELS[mode] || LEVELS.steady; if(master) master.gain.value = lvl.gain; return lvl; }
   function audio(){
     if(!state.settings.sound) return null;
     try{
       if(!ctx){ ctx = new (window.AudioContext||window.webkitAudioContext)();
-        master = ctx.createGain(); master.gain.value = .5; master.connect(ctx.destination); }
+        master = ctx.createGain(); master.gain.value = lvl.gain; master.connect(ctx.destination); }
       if(ctx.state==="suspended") ctx.resume();
       return ctx;
     }catch(e){ return null; }
@@ -97,6 +101,7 @@ const Juice = (() => {
   let cv = null, cctx = null, parts = [], raf = 0;
   function confetti(x, y, colors, n=36){
     if(!fx().confetti || reduced()) return;
+    n = Math.round(n * lvl.confetti);
     if(!cv){
       cv = document.createElement("canvas"); cv.className = "fx-canvas"; cv.setAttribute("aria-hidden","true");
       document.body.appendChild(cv); cctx = cv.getContext("2d");
@@ -151,5 +156,5 @@ const Juice = (() => {
     requestAnimationFrame(f);
   }
 
-  return {fx, reduced, SPRINGS, anim, sfx, note, haptic, confetti, shake, press, countTo};
+  return {level, fx, reduced, SPRINGS, anim, sfx, note, haptic, confetti, shake, press, countTo};
 })();

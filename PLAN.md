@@ -26,13 +26,13 @@ write code.
 - ✅ Training-day streak (5 reps or 30 s, one rest day allowed; any set on a
   1–3 check-in day), "Day counted!".
 - ✅ Reminder notifications after 2 days without training (07:00–21:00).
+- ✅ Mood-aware coaching (gentle / steady / up) and the rest-time coach with
+  form tips, for Pip (4e, 4g).
+- ✅ Renamed to **SPORTON**.
 - ✅ Installable PWA, offline, hosted on GitHub Pages (repo must be public and
   Pages switched on by hand).
 
 **Still to build**
-- ⬜ **Mood-aware coaching:** the app adapts to the check-in score (4e).
-- ⬜ **Rest-time coach:** the mascot keeps moving, cheers you on and gives form
-  tips during rest (4g).
 - ⬜ **Upgrade goals per exercise** ("50 swings in a session → take the heavier
   bell") (4f).
 - ⬜ **Mascot cast:** a girl, a cat and a viking next to Pip, each with their own
@@ -373,7 +373,7 @@ gets `uni: true` (left and right logged separately), and the timed flow's
 L/R toggle decides which hand Pip carries the bell in. Existing data stays
 valid (old sets without sides count as both).
 
-## 4e. Mood-aware coaching (planned)
+## 4e. Mood-aware coaching (built in session 4, Pip only)
 
 The check-in score at the start of a workout sets the **tone for the whole
 session**. The point is to meet you where you are: on a bad day the win is
@@ -471,7 +471,7 @@ permission, not an obligation.
   `ex.upgrades = [{date, from, to}]`; `confirmTimes` defaults to 2.
   Included in backups.
 
-## 4g. Rest-time coach (planned)
+## 4g. Rest-time coach (built in session 4, Pip only)
 
 During the rest timer the mascot keeps you company:
 
@@ -817,3 +817,32 @@ deployable app. Each starts from this plan.
 - Tested: left/right timing and hand-over, ±5 s, logging (`secL`, `secR`,
   `weight`), countdown auto-stop at exactly the set time, plank flow, light
   and dark, no console errors.
+
+### Session 4 – done
+- **Renamed to SPORTON** (title, header, manifest, file names). Storage keys,
+  the reminder cache and the GitHub repo keep the old `iron-log` names so saved
+  data and the URL keep working.
+- `js/coach.js`: line bank for Pip (11 moments × gentle/steady/up), 38 form
+  tips (kettlebell, push-up, pull-up, ab wheel, farmer walk, squat, plank,
+  curl, rest), no-repeat picking per session, mood-band finish lines, the
+  repeated-low help card (general text, no specific helpline yet).
+- **Mood modes in the app:** check-in reply under the 1–10 picker; gentle
+  picker bubble; gentle days hide targets ("no targets today"), add 30 s rest
+  ("take all the time you need"), lower the volume and confetti, and only the
+  first set gets the full party; up days get livelier copy, slightly more
+  confetti and sound. "Max" on a gentle day or two "Max" sets in a row: Pip
+  suggests finishing and **Finish workout** moves to the top.
+- **Rest-time coach:** a speech bubble under Pip with a typewriter effect and
+  voice blips. Beat 1 reacts to the set (first set / beat last time / wrap-up),
+  beat 2 is a form tip where Pip pauses on the key frame and a sparkle marks
+  the body part (tap the bubble for another tip), beat 3 in the last 10 s gets
+  you ready. Between beats Pip does slow shadow reps (60 % speed) and breathes.
+- Engine: `mascot.speed`, `mascot.freeze` (pause on a phase), `mascot.spot()`
+  (where a body part is). `Juice.level(mode)` sets volume and confetti.
+- Settings → Coach: **Form tips during rest**, **Pip's voice**.
+- `tests/coach.test.js` (run with `node tests/coach.test.js`): every moment ×
+  mode has lines, gentle lines avoid "only / just / even / at least / !!!" and
+  never mention the set size, every tip has a body part and pause point.
+- Tested: a check-in-2 session (reply, gentle bubble, no ghost, 3 reps count
+  for the streak, wrap-up after "Max", 2:00 rest, tip, finish lead, help card)
+  and a check-in-8 session (up copy, tip demo with sparkle, tap for next tip).

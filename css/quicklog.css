@@ -303,6 +303,24 @@ html[data-theme="dark"]{
 .tm-main.stop > .face{color:#fff}
 .tm-main:active > .face{transform:translateY(var(--d))}
 
+/* ---------- coach ---------- */
+.say{position:relative;align-self:center;max-width:340px;background:var(--paper);border:3px solid var(--px-line);clip-path:var(--notch);
+  padding:9px 12px;font-size:14px;line-height:1.4;color:var(--ink);text-align:center;min-height:44px;cursor:pointer;transform-origin:top center}
+.say[hidden]{display:none}
+.say.tip{border-color:var(--gold);background:color-mix(in srgb, var(--gold) 12%, var(--paper))}
+.spark{position:absolute;z-index:2;font:700 20px/1 system-ui;color:#FFD23F;pointer-events:none;
+  text-shadow:2px 0 0 var(--px-line),-2px 0 0 var(--px-line),0 2px 0 var(--px-line),0 -2px 0 var(--px-line);animation:ql-spark .5s steps(2,end) infinite}
+.spark[hidden]{display:none}
+@keyframes ql-spark{50%{opacity:.55}}
+.mood-reply{min-height:40px;max-width:320px;font-size:14px;line-height:1.4;color:var(--ink);text-align:center}
+.mood-reply[hidden]{display:block;visibility:hidden}
+.fin-lead{margin-top:6px;font-size:14px;text-transform:none;letter-spacing:0;font-weight:400}
+.pxbtn.suggest{--face:var(--good)}
+.pxbtn.suggest > .face{color:#0B2A1C}
+.help-card{display:flex;flex-direction:column;gap:6px;align-items:center;max-width:340px;margin-top:6px;padding:12px 14px;
+  background:var(--paper);border:3px solid var(--px-line);clip-path:var(--notch);font-size:13px;line-height:1.45;text-align:center}
+.help-card b{font-size:14px}
+
 /* settings: reminders */
 .prefnote{padding:8px 0 2px}
 .prefnote button[hidden]{display:none}

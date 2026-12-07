@@ -572,13 +572,15 @@ const Pixel = (() => {
     const W = opts.w||30, H = opts.h||38;
     const ctl = {canvas, face: null, clip: opts.clip||"idle", kb: opts.kb||0, dx: opts.dx||0, onLoop: null, loopN: 0, start: performance.now(), fps: opts.fps||12,
       lastFrame:-1, nextBlink: performance.now()+1500+Math.random()*2500, blinkUntil:0, once:null,
-      still: !!opts.still};
+      still: !!opts.still, speed: 1, freeze: null};
     ctl.play = (name, o={}) => { ctl.clip = name; ctl.start = performance.now(); ctl.once = o.once ? (o.then||"idle") : null;
-      ctl.lastFrame = -1; ctl.loops = o.loops||1; ctl.loopN = 0; kick(); return ctl; };
+      ctl.lastFrame = -1; ctl.loops = o.loops||1; ctl.loopN = 0; ctl.freeze = null; kick(); return ctl; };
+    /* where a body part is right now, in canvas pixels (for pointing at it, e.g. a form tip) */
+    ctl.spot = (name) => spot(samplePose(CLIPS[ctl.clip] || CLIPS.idle, ctl.freeze!=null ? ctl.freeze : 0), name, ctl.dx);
     ctl.redraw = () => { ctl.lastFrame = -1; kick(); };
     ctl.tick = now => {
       const clip = CLIPS[ctl.clip] || CLIPS.idle;
-      let el = now - ctl.start;
+      let el = (now - ctl.start) * (ctl.speed||1);
       const n = Math.floor(el/clip.dur);
       if(n!==ctl.loopN){ ctl.loopN = n; if(ctl.onLoop) ctl.onLoop(n); }
       if(ctl.once && el >= clip.dur*ctl.loops){ ctl.play(ctl.once); el = 0; return; }
@@ -589,7 +591,7 @@ const Pixel = (() => {
       const key = frame + (blinking?"b":"") + (ctl.face||"");
       if(key===ctl.lastFrame) return;
       ctl.lastFrame = key;
-      const phase = (ctl.still || (reduce && ctl.clip==="idle")) ? 0 : (el % clip.dur) / clip.dur;
+      const phase = ctl.freeze!=null ? ctl.freeze : (ctl.still || (reduce && ctl.clip==="idle")) ? 0 : (el % clip.dur) / clip.dur;
       const p = samplePose(clip, Math.floor(phase*clip.dur/(1000/ctl.fps))*(1000/ctl.fps)/clip.dur);
       if(ctl.face && (p.face==="normal" || p.face==="happy")) p.face = ctl.face;
       if(blinking && p.face==="normal") p.face = "blink";
@@ -602,6 +604,24 @@ const Pixel = (() => {
     };
     live.add(ctl); kick();
     return ctl;
+  }
+
+  function spot(p, name, dx=0){
+    const D = PIP.dims, lean = (p.lean||0)*DEG, x = p.x + dx, y = p.y;
+    const nx = x + Math.sin(lean)*D.torso, ny = y - Math.cos(lean)*D.torso;
+    const side = p.view==="side";
+    const head = side ? {x:nx + Math.sin(lean)*4.6 + (p.hx||0), y:ny - Math.cos(lean)*4.6 + (p.hy||0)} : {x:nx + (p.hx||0), y:ny - 5 + (p.hy||0)};
+    const foot = p.nf || p.lf || {x, y:y+8};
+    const hand = p.nh || p.lh || null;
+    const at = {
+      hips: {x, y},
+      core: {x: x + (nx-x)*.42, y: y + (ny-y)*.42},
+      shoulders: {x: x + (nx-x)*.9, y: y + (ny-y)*.9},
+      head, feet: {x: foot.x + (side ? 0 : dx), y: foot.y},
+      knees: {x: (x + foot.x)/2, y: (y + foot.y)/2},
+      hands: hand ? {x: hand.x, y: hand.y} : {x: x + (nx-x)*.9 + (side ? 2 : -5), y: y + 1},
+    };
+    return at[name] || at.core;
   }
 
   function drawIcon(canvas, ex){ paint(canvas, icon(iconFor(ex), ex.color)); }

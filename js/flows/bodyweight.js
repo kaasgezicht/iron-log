@@ -24,7 +24,8 @@ Flows.bodyweight = (() => {
       const v = UI.h("div","fl-entry");
       const c = {n:0, L:0, R:0, side:"L"};
       const total = () => ex.uni ? c.L + c.R : c.n;
-      const ghostN = prev ? (ex.uni ? null : totalReps(prev)) : null;
+      const gentle = F.mode()==="gentle";              // gentle day: no targets, no ghost
+      const ghostN = prev && !gentle ? (ex.uni ? null : totalReps(prev)) : null;
       let matched = false;
 
       /* L / R toggle for one-sided exercises */
@@ -86,6 +87,7 @@ Flows.bodyweight = (() => {
         if(ghostN){
           ghost.textContent = t>=ghostN ? "last time "+ghostN+" ✓" : "last time "+ghostN;
           bar.style.width = Math.min(100, t/ghostN*100)+"%";
+        } else if(gentle){ ghost.textContent = "no targets today"; bar.parentNode.hidden = true;
         } else if(prev && ex.uni){
           ghost.textContent = "last time "+prev.repsL+" / "+prev.repsR;
           bar.style.width = Math.min(100, t/Math.max(1, prev.repsL+prev.repsR)*100)+"%";
@@ -148,7 +150,8 @@ Flows.bodyweight = (() => {
         const t = total();
         if(t<=0) return F.nope(btn, "Tap the pad once per rep");
         F.log(btn, Object.assign({weight:addKg, reps: ex.uni ? 0 : c.n, repsL: ex.uni ? c.L : 0, repsR: ex.uni ? c.R : 0}, more),
-          "+"+t+" rep"+(t>1?"s":""), t, () => F.swap(entryView()));
+          "+"+t+" rep"+(t>1?"s":""), t, () => F.swap(entryView()),
+          {beat: !!prev && (ex.uni ? c.L + c.R > prev.repsL + prev.repsR : t > totalReps(prev))});
       });
       show(0);
       return v;

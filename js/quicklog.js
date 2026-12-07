@@ -71,7 +71,10 @@ const QL = (() => {
 
   function bubbleText(){
     const n = weekDays(), g = goal(), today = state.entries.some(e=>e.date===todayISO());
+    const md = Coach.mode(Sessions.open());
+    if(md==="gentle") return Coach.line("pick", "gentle");     // no goals or streak talk on a hard day
     if(today) return "Back for more? Love it.";
+    if(md==="up" && Math.random()<.5) return Coach.line("pick", "up");
     const st = Streak.compute();
     if(st.status==="due") return "Streak day! "+(Streak.today().gentle ? "Any set" : "5 reps")+" keeps your "+st.current+"-day streak.";
     if(n===0) return "New week, fresh start. Let's go!";
@@ -136,6 +139,7 @@ const QL = (() => {
     if(!isOpen) return;
     isOpen = false;
     Juice.sfx("close"); Juice.haptic("tap");
+    Juice.level("steady");
     const d = dlg(), o = origin();
     const a = closeAnim = Juice.anim(d, [{clipPath:`circle(${o.R}px at ${o.x}px ${o.y}px)`},{clipPath:`circle(0px at ${o.x}px ${o.y}px)`}], "snappy", {fill:"forwards"});
     a.finished.catch(()=>{}).then(()=>{ if(!isOpen && closeAnim===a){ d.hidden = true; a.cancel(); closeAnim = null; } });
@@ -169,6 +173,8 @@ const QL = (() => {
     const q = UI.h("div","ql-title center","How are you feeling<br>mentally right now?");
     const sub = UI.h("div","ql-sub center","1 = really rough · 10 = amazing. No wrong answers.");
     const lbl = UI.h("div","mood-lbl","&nbsp;");
+    const reply = UI.h("div","mood-reply"); reply.setAttribute("aria-live","polite");
+    let replyMode = null;
     const go = UI.h("button","pxbtn ql-wide primary",'<span class="face">Let\'s train →</span>'); go.disabled = true;
     const skip = UI.h("button","linkbtn","Skip for today");
     const m = Pixel.mascot(cv, {still: !Juice.fx().idle});
@@ -177,11 +183,14 @@ const QL = (() => {
       lbl.textContent = Mood.LABELS[v]; lbl.style.color = Mood.COLORS[v-1];
       m.face = Mood.face(v); m.redraw();
       if(v>=8) m.play("cheer", {once:true});
+      // a short reply that matches the mood band (only when the band changes, so it doesn't flicker)
+      const md = Coach.modeOf(v);
+      if(md!==replyMode){ replyMode = md; Coach.say(reply, Coach.line("checkin", md), md); }
       go.disabled = false;
     }});
     go.onclick = () => { Sessions.start(pk.get()); Juice.press(go, "select", "success"); toPicker(); };
     skip.onclick = () => { Sessions.start(null); Juice.sfx("tap"); toPicker(); };
-    body.append(cv, q, sub, pk.el, lbl, go, skip);
+    body.append(cv, q, sub, pk.el, lbl, reply, go, skip);
     [...body.children].forEach((c,i)=>Juice.anim(c,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],"bouncy",{delay:120+i*45,fill:"backwards"}));
   }
   function toPicker(){
@@ -339,6 +348,7 @@ const QL = (() => {
     const m = Pixel.mascot(cv, {still: !Juice.fx().idle});
     m.play("cheer", {once:true, loops:2});
     const title = UI.h("div","ql-title center", stale ? "Earlier workout" : "Workout done!");
+    if(!stale) title.insertAdjacentHTML("beforeend", '<div class="ql-sub fin-lead">'+escapeHTML(Coach.line("finishLead", Coach.mode(s)))+'</div>');
     const list = UI.h("ul","fin-list", summary(s));
     const st = Streak.compute(), streak = UI.h("div","ql-streak fin-streak");
     if(st.status==="done") Streak.render(streak); else streak.hidden = true;
@@ -361,10 +371,11 @@ const QL = (() => {
     const r = UI.h("div","fin-result");
     r.innerHTML = (s.before!=null ? '<div class="fin-arrow"><span style="color:'+Mood.COLORS[s.before-1]+'">'+s.before+'</span> → <span style="color:'+Mood.COLORS[s.after-1]+'">'+s.after+'</span></div>'
                                   : '<div class="fin-arrow"><span style="color:'+Mood.COLORS[s.after-1]+'">'+s.after+'</span></div>')+
-      '<p>'+Mood.deltaText(s.before, s.after)+'</p>';
+      '<p>'+escapeHTML(Coach.finish(s))+'</p>';
     const nice = UI.h("button","pxbtn ql-wide primary",'<span class="face">'+(thenStart ? "Start today's workout →" : "Nice!")+'</span>');
     nice.onclick = () => { Juice.press(nice, "select", "select"); after(); };
     r.appendChild(nice);
+    if(Coach.needsHelpCard()) r.appendChild(Coach.helpCard());
     // swap the question for the result
     [...body.children].slice(4).forEach(c=>c.remove());
     body.appendChild(r);
@@ -460,6 +471,8 @@ const QL = (() => {
     el("p-shake").checked = fx.shake;
     el("p-idle").checked = fx.idle;
     el("p-classic").checked = classicOn();
+    el("p-tips").checked = S().coachTips!==false;
+    el("p-voice").checked = S().coachVoice!==false;
     syncRemind();
   }
   async function syncRemind(){
@@ -487,6 +500,8 @@ const QL = (() => {
         if(k==="idle") applyIdle(); };
     });
     el("p-classic").onchange = e => { S().classic = e.target.checked; save(true); applyClassic(); };
+    el("p-tips").onchange = e => { S().coachTips = e.target.checked; save(true); Juice.sfx("select"); };
+    el("p-voice").onchange = e => { S().coachVoice = e.target.checked; save(true); if(e.target.checked) [0,1,2].forEach(i=>setTimeout(()=>Juice.note(520*(1+Math.random()*.3), .03, "square", .02), i*70)); };
     el("p-remind").onchange = async e => {
       if(e.target.checked){
         const ok = await Reminders.enable();

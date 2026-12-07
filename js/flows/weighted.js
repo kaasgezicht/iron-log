@@ -48,7 +48,8 @@ Flows.weighted = (() => {
         F.log(btn, Object.assign({weight:start.kg, reps: ex.uni ? 0 : start.reps,
           repsL: ex.uni ? start.repsL : 0, repsR: ex.uni ? start.repsR : 0}, more),
           start.kg ? "+"+Math.round(start.kg*reps)+" kg moved" : "+"+reps+" reps", reps,
-          () => { F.swap(entryView()); same(); });
+          () => { F.swap(entryView()); same(); },
+          {beat: !!prev && start.kg*reps > (prev.weight||0)*totalReps(prev) && start.kg >= (prev.weight||0)});
       });
       return v;
     }

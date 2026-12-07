@@ -20,7 +20,7 @@ const Sessions = (() => {
     if(!setsOf(s).length){ remove(s); return null; }
     return s;
   }
-  function start(before){ const s = normalizeSession({date:todayISO(), start:Date.now(), before}); list().push(s); save(true); return s; }
+  function start(before){ if(typeof Coach!=="undefined") Coach.newSession(); const s = normalizeSession({date:todayISO(), start:Date.now(), before}); list().push(s); save(true); return s; }
   function finish(s, after){ if(!s) return; s.after = after; s.end = Date.now(); save(true); }
   return {open, setsOf, isStale, stalePending, start, finish, remove, lastActivity};
 })();

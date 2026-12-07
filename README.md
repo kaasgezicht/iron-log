@@ -1,4 +1,4 @@
-# Iron Log
+# SPORTON
 
 A self-contained workout tracker: log sets, time sets and rest, chart progress.
 All data is stored locally in your browser (`localStorage`); use the JSON backup to move it between devices.

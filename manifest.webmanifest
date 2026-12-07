@@ -1,6 +1,6 @@
 {
-  "name": "Iron Log — workout tracker",
-  "short_name": "Iron Log",
+  "name": "SPORTON — workout tracker",
+  "short_name": "SPORTON",
   "description": "Log sets, time your rest and track progress. Works offline; data stays on your device.",
   "id": "./",
   "start_url": "./",

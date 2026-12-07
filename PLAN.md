@@ -1,4 +1,6 @@
-# Iron Log: "Quick Log" plan
+# SPORTON: "Quick Log" plan
+
+(The app was called Iron Log until session 3; internal storage keys still use `ironlog`.)
 
 A big **+** button that opens a full-screen, game-like flow for logging a set.
 This document is the shared brief for every build session. Read it before you
@@ -72,7 +74,7 @@ write code.
 
 ```
 ┌──────────────────────────────┐
-│ IRON LOG          ☾  ⚙       │
+│ SPORTON           ☾  ⚙       │
 │                              │
 │          ╔══════╗            │
 │          ║  ✚   ║  ← big pixel-art + button, gently "breathing"

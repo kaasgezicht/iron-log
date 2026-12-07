@@ -1,7 +1,7 @@
-/* Iron Log service worker: offline support.
+/* SPORTON service worker: offline support.
    Bump VERSION whenever you change any file so clients pick up the new cache. */
-const VERSION = "iron-log-v5";
-const META = "ironlog-meta";   // reminder state written by the page (js/remind.js); kept across updates
+const VERSION = "sporton-v6";
+const META = "ironlog-meta";   // reminder state written by the page (js/remind.js); kept across updates (internal name kept from the old "Iron Log" name)
 const ASSETS = [
   "./",
   "./index.html",

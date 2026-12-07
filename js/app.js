@@ -12,7 +12,7 @@ function defaultExercises(){
     {id:"ab",   name:"Ab wheel",          type:"reps", weight:true,  uni:false, dist:false, bw:true,  color:"#6B3FD4", img:null, setSec:40, restSec:90}
   ];
 }
-const STORE = "ironlog.v2", OLD_STORE = "ironlog.v1";
+const STORE = "ironlog.v2", OLD_STORE = "ironlog.v1"; // storage keys keep the old "Iron Log" name so saved data stays
 let state = {exercises:defaultExercises(), entries:[], sessions:[], settings:{bw:75, usebw:false, theme:null, sound:true, chain:false}};
 let selected = "kb", editing = null, editImg = null, storageOK = true;
 
@@ -693,12 +693,12 @@ function fileSave(text, name, mime){
 function backup(){
   fileSave(JSON.stringify({app:"ironlog", version:2, exported:new Date().toISOString(),
     settings:state.settings, exercises:state.exercises, entries:state.entries, sessions:state.sessions}, null, 1),
-    "ironlog-backup-"+todayISO()+".json", "application/json");
+    "sporton-backup-"+todayISO()+".json", "application/json");
   toast("Backup exported — pictures included");
 }
 function restore(text){
   let d; try{ d = JSON.parse(text); }catch(e){ return toast("That file is not readable JSON"); }
-  if(!d || !Array.isArray(d.entries)) return toast("That does not look like an Iron Log backup");
+  if(!d || !Array.isArray(d.entries)) return toast("That does not look like a SPORTON backup");
   if(!confirm("Replace everything in this browser with the backup ("+d.entries.length+" sets, "+
       ((d.exercises||[]).length)+" exercises)?")) return;
   const keepTheme = state.settings.theme;
@@ -812,7 +812,7 @@ function init(){
   $("restorebtn").onclick = ()=>$("file-json").click();
   $("file-json").onchange = ev=>{ const f = ev.target.files[0]; if(!f) return;
     const r = new FileReader(); r.onload = ()=>restore(r.result); r.readAsText(f); ev.target.value=""; };
-  $("csv").onclick = ()=>{ fileSave(toCSV(), "ironlog-"+todayISO()+".csv", "text/csv;charset=utf-8"); toast("CSV exported"); };
+  $("csv").onclick = ()=>{ fileSave(toCSV(), "sporton-"+todayISO()+".csv", "text/csv;charset=utf-8"); toast("CSV exported"); };
   $("importbtn").onclick = ()=>$("file-csv").click();
   $("file-csv").onchange = ev=>{ const f = ev.target.files[0]; if(!f) return;
     const r = new FileReader(); r.onload = ()=>importCSV(r.result); r.readAsText(f); ev.target.value=""; };

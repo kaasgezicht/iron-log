@@ -47,7 +47,7 @@ const Reminders = (() => {
     if(Notification.permission!=="granted") return {ok:false, text:"Tap the switch again to allow notifications."};
     const p = await canPeriodic();
     if(p==="yes") return {ok:true, text:"On. After 2 days without training you'll get a nudge (07:00 to 21:00)."};
-    if(p==="denied") return {ok:false, text:"Install Iron Log (Chrome menu → Install app) and open it from your home screen so it can remind you in the background."};
+    if(p==="denied") return {ok:false, text:"Install SPORTON (Chrome menu → Install app) and open it from your home screen so it can remind you in the background."};
     return {ok:false, text:"Background reminders need Chrome on Android with the app installed."};
   }
 

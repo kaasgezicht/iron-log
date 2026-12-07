@@ -6,6 +6,42 @@ write code.
 
 ---
 
+## 0. Status at a glance
+
+**Built (sessions 0–2)**
+- ✅ + button, full-screen dialog (circle reveal, ✕, Esc, back gesture), exercise
+  picker, spring slide, swipe back, first-run "Hi, I'm Pip!" goal picker.
+- ✅ Settings sheet: weekly goal, sounds, vibration, confetti, shake, idle
+  animations, classic mode, training reminders. All saved automatically.
+- ✅ Mental check-in 1–10 before and after a workout, stale-session prompt.
+- ✅ Flow A (weight × reps) with steppers, odometer digits, "same as last time".
+- ✅ Flow B (bodyweight) with the tap-per-rep pad, ghost of last time, +weight, L/R.
+- ✅ Shared log → reward → rest timer → next set loop, feel faces, tags, notes.
+- ✅ Pip with side and front rigs; animations: kettlebell swing, curl, push-up,
+  pull-up, ab wheel, squat, idle, wave, cheer.
+- ✅ Training-day streak (5 reps or 30 s, one rest day allowed), "Day counted!".
+- ✅ Reminder notifications after 2 days without training (07:00–21:00).
+- ✅ Installable PWA, offline, hosted on GitHub Pages (repo must be public and
+  Pages switched on by hand).
+
+**Still to build**
+- ⬜ Flow C (stopwatch / carries) + the **one-handed farmer walk** animation.
+- ⬜ **Mood-aware coaching:** the app adapts to the check-in score (4e).
+- ⬜ **Rest-time coach:** the mascot keeps moving, cheers you on and gives form
+  tips during rest (4g).
+- ⬜ **Upgrade goals per exercise** ("50 swings in a session → take the heavier
+  bell") (4f).
+- ⬜ **Mascot cast:** a girl, a cat and a viking next to Pip, each with their own
+  personality and voice (4h).
+- ⬜ Motivation layer: mood trend chart, cumulative totals with fun
+  comparisons, session card, PR moments, stickers, comeback welcome (section 4).
+- ⬜ Smaller leftovers: `kgStep` in the exercise editor, adding a feel rating to
+  the set you just logged while resting, long-press to reset the tap pad,
+  per-rep blocks in Flow A, PR trophy.
+- ⬜ Polish: accessibility pass, slow-phone performance, sound balance, copy pass.
+
+---
+
 ## 1. Design principles
 
 1. **One tap is the normal case.** When you open an exercise, its values are
@@ -254,11 +290,11 @@ separate flow: the screen shows an **L | R** toggle and logs both sides as one s
 
 | Mechanic | Why it helps | Guard rail |
 |---|---|---|
-| **Weekly goal** (default 3 sessions, adjustable) as 4 pixel pips | Consistency is the real driver | Measured per week, not per day: one missed day doesn't matter |
-| **Weeks-in-a-row streak** | Momentum | One free "skip week" per 4 weeks; a broken streak shows "best: 9 weeks", never a scolding |
+| **Weekly goal** (default 2 days, adjustable) as pixel pips | Consistency is the real driver | Measured per week, not per day: one missed day doesn't matter |
+| **Training-day streak** (built, see 4d; replaces the weeks-in-a-row idea) | Momentum | One rest day in a row is always allowed; a broken streak shows "best: N", never a scolding |
 | **Cumulative totals** (kg moved, reps, minutes, metres) with fun comparisons ("a car", "climbed the Eiffel Tower") | They **only go up**, so consistency is rewarded even when intensity stays flat | |
 | **Feel rating** (😌 easy / 🙂 good / 😤 hard / 🥵 max) | Lets the app suggest progress **only when it's comfortable** | Optional |
-| **Gentle progression suggestions** (double progression: add reps first, then kg) | Slow, steady progress | Only after 2 sessions in a row rated "easy" or "good" at the same values; always "Try…?", with an easy "not yet"; never after a "max" rating; at most one suggestion per session |
+| **Upgrade goals** you set per exercise (4f), with gentle suggestions as the fallback (double progression: add reps first, then kg) | Slow, steady progress you decide on yourself | Only after 2 sessions in a row rated "easy" or "good" at the same values; always "Try…?", with an easy "not yet"; never after a "max" rating; never on a low-mood day; at most one suggestion per session |
 | **PR moments** | Fun extras | Small and short; no "you were weaker" messages |
 | **Stickers** for behaviour (early, 10th session, comeback after a break, wrote a note) | Small, unpredictable rewards | They never expire and are never taken away |
 | **Comeback welcome** after a 2+ week break: "Welcome back! Start light." | Removes shame, prevents injury | Suggests 80 % of last time's weight |
@@ -321,16 +357,197 @@ reps (up to 3) after **LOG SET**, then cheers.
 |---|---|---|---|
 | Kettlebell swing | side | ✅ session 1 | Hip hinge (hips back, shins near-vertical), bell passes between the legs, hip snap, arms straight, bell floats at chest height, then falls back into the hinge |
 | Generic weight × reps | front | ✅ fallback | Dumbbell curl with forearm foreshortening (forearm comes toward the camera) |
-| Push-up | side | session 2 | Straight body line from head to heels, elbows ~45° back, chest to near the floor, hands under the shoulders and planted |
-| Pull-up | front | session 2 | Dead hang → chin over the bar, shoulder blades down, legs slightly forward, no kipping |
-| Ab wheel | side | session 2 | Kneeling, hips extend as the wheel rolls out, flat back, roll back in by pulling with the abs |
+| Push-up | side | ✅ session 2 | Straight body line from head to heels, elbows ~45° back, chest to near the floor, hands under the shoulders and planted |
+| Pull-up | front | ✅ session 2 | Dead hang → chin over the bar, shoulder blades down, legs slightly forward, no kipping |
+| Ab wheel | side | ✅ session 2 | Kneeling, hips extend as the wheel rolls out, flat back, roll back in by pulling with the abs |
 | **Farmer walk, one-handed (suitcase carry)** | front, walking toward the viewer | session 3 | **One** heavy bell in one hand; torso stays tall and resists the side bend (tiny 2–4° counter-lean away from the weight); free arm slightly out for balance; steady short steps; the bell swaps hands with the L/R side toggle |
-| Bodyweight, timed or custom | front | sessions 2–3 | Sensible generic: a squat, plank hold or march |
+| Bodyweight, custom | front | ✅ session 2 | Squat: feet planted (leg IK), knees out, arms forward |
+| Timed, custom | front | session 3 | Plank hold or march |
 
 **Farmer walks change to one-handed and unilateral:** the default exercise
 gets `uni: true` (left and right logged separately), and the timed flow's
 L/R toggle decides which hand Pip carries the bell in. Existing data stays
 valid (old sets without sides count as both).
+
+## 4e. Mood-aware coaching (planned)
+
+The check-in score at the start of a workout sets the **tone for the whole
+session**. The point is to meet you where you are: on a bad day the win is
+showing up, on a good day the app can be playful and offer a challenge.
+
+### Three modes
+
+| Score | Mode | What changes |
+|---|---|---|
+| **1–3** | **Gentle** | The win is being here. Upgrade goals and "last time" targets are hidden ("no targets today"); the ghost bar is off. Rest timer +30 s with "take all the time you need". Softer sounds, smaller confetti, slower idle animation. **Finish workout** is always one tap away and stopping after one set gets a proper, warm send-off, never "are you sure?". The *first* set gets the full celebration; after that, calm. |
+| **4–6** (or skipped) | **Steady** | Normal behaviour as built today. |
+| **7–10** | **Up** | More playful copy and a bit more juice. The right day to offer an upgrade attempt ("You're feeling good. Want to try the 20 kg today?"), still never after a "Max" feel rating. |
+
+Mid-session signals also count: two "Max" ratings in a row (any mode), or one
+"Max" in gentle mode, makes the mascot suggest wrapping up or resting longer.
+
+### The fine line: see the victory, don't patronise
+
+On a rough day, one swing really is a big deal, because the hardest rep is
+the first one. The app should say that like a **friend who trains**, not like
+a kindergarten teacher. The rules for copy:
+
+1. **Celebrate the decision, not the number.** "Rough day, and you still
+   picked up the bell. That's the hard part done." — not "WOW, 1 swing!!! 🎉".
+2. **Never draw attention to how small it was.** No "even just", "only",
+   "at least". A set is a set. "That counts" — not "that's enough".
+3. **Be specific and factual.** Name what happened ("you showed up on a 3")
+   instead of piling on superlatives.
+4. **Acknowledge the feeling once** (right after the check-in), then stop
+   bringing it up. Don't tell people how they feel or how they *should* feel.
+5. **Give permission and agency together:** "One more, or call it a day?
+   Both are good." Stopping is a valid choice, not a failure.
+6. **No toxic positivity, no therapy-speak.** Not "Just smile!", not
+   "Remember to practice self-care".
+7. **Proportional juice:** big confetti once, then quieter. Over-celebrating
+   every tiny thing on a bad day reads as fake.
+8. **The friend test:** would a good friend who lifts say this out loud to
+   you? If it sounds like a greeting card or a parent, rewrite it.
+
+After the workout:
+- **Mood went up:** name it plainly ("3 → 5. Moving helped today.").
+- **Same or lower:** no fixing, no silver linings forced on it. "Thanks for
+  being honest. Training doesn't fix every day. You still showed up."
+- **Repeatedly very low** (1–2 in three check-ins within two weeks): once,
+  quietly, a small card: "Rough stretch lately. Talking to someone you trust,
+  your GP or a helpline can help too." with a link (region configurable).
+  Dismissible, shown at most once every two weeks, never blocking, never
+  alarming. The app is a training buddy, not a therapist, and says so.
+
+**Streak on gentle days:** an open question (see section 8b) is whether a
+single logged set should count for the streak on a 1–3 day instead of 5 reps.
+
+### How it's built
+- `js/coach.js`: a line bank keyed by **mascot × moment × mode**
+  (moments: check-in reply, first set, any set, rest start, rest tip, rest
+  ending, upgrade unlocked, finish up / same / down, wrap-up suggestion).
+  Lines take variables (`{reps}`, `{kg}`, `{ex}`, `{streak}`, `{before}`,
+  `{after}`) and are picked at random without repeats within a session.
+- A small test checks that every mascot has lines for every moment × mode and
+  that no line uses the banned words in gentle mode ("only", "just", "even",
+  "at least", "!!!").
+- The mode is stored on the session (`session.mode`) so later charts can show
+  how training went on low vs good days.
+
+## 4f. Upgrade goals per exercise (planned)
+
+You decide what earns the next step. Hitting it **unlocks** the upgrade; it's
+permission, not an obligation.
+
+- **Examples:**
+  - Kettlebell swings: **50 reps in one session** at 16 kg → unlock 20 kg.
+  - Farmer walk (one-handed): **4:00 total in one session** at 24 kg → unlock 28 kg.
+  - Push ups: **3 sets of 15** → unlock "add 5 kg" or a harder variation.
+  - Pull ups: **3 sets of 8** → unlock "add 2.5 kg".
+- **Goal types:** total reps in a session, reps in one set, sets × reps,
+  total time in a session, time in one set. Each goal is tied to the weight it
+  was set at, plus what the upgrade is (next kg, or a free-text "next
+  variation").
+- **Setting it:** in the exercise editor, and with a tap on the goal bar inside
+  the flow (stepper for the target, picker for the type). Sensible defaults
+  are offered for the default exercises, but nothing is on until you say so.
+- **In the flow:** a slim pixel progress bar under the scene: "Upgrade: 38 / 50
+  swings at 16 kg". It fills across sets in the session. Hidden in gentle mode.
+- **Unlock moment:** the bar fills, a chunky "UPGRADE UNLOCKED" banner, the
+  mascot holds up the heavier bell (sprite grows a tier) and says its line.
+  Next session the kg starts at the new weight with "↺ back to 16 kg" one tap
+  away.
+- **Optional rule:** "hit it twice before unlocking" (per exercise), for people
+  who prefer to be sure.
+- **No toxicity:** going back down a weight is always free, never shown as a
+  loss, and the goal simply re-targets the weight you're using. Old unlocks
+  stay in a small "upgrade history" on the exercise (fun to look back on).
+- **Data:** `ex.goal = {type, target, kg, next, confirmTimes}` and
+  `ex.upgrades = [{date, from, to}]`; included in backups.
+
+## 4g. Rest-time coach (planned)
+
+During the rest timer the mascot keeps you company:
+
+- **Keeps moving:** a slow "shadow" version of the exercise (about 60 % speed),
+  alternating with breathing and shaking out the arms. On the last 10 s it
+  gets back into the start position, ready to go.
+- **Speech bubble, three beats per rest:**
+  1. **Rest start:** a reaction to the set you just did, in the mascot's
+     personality and the session's mood mode ("15 at 16 kg. Clean.").
+  2. **Mid-rest:** one **form tip** for the next set. Tap the bubble for
+     another tip. The mascot demonstrates it: it pauses on the key frame and a
+     pixel sparkle marks the body part (hips on the hip snap, belly on bracing).
+  3. **Last 10 s:** a short hype line ("Bell's waiting.").
+- **Tips rotate** and don't repeat within a session; tips you've seen often
+  come up less. A setting turns tips off (encouragement stays).
+- **Optional "voice":** tiny gibberish blips while text appears, a different
+  pitch per mascot (part of Sounds).
+- **Form tips per exercise** (the start of the bank):
+  - *Kettlebell swing:* brace like someone's about to poke your belly · it's a
+    hinge, not a squat: hips back, shins nearly vertical · snap the hips and
+    squeeze your glutes at the top · arms are ropes, the hips do the work ·
+    hike the bell high between your thighs · breathe out sharply at the top ·
+    let the bell float, don't lift it · neck neutral, eyes ahead.
+  - *Push-up:* one straight line from head to heels · squeeze glutes and
+    abs · hands under the shoulders · elbows about 45°, not flared · chest
+    to the floor, then push the floor away.
+  - *Pull-up:* start from a dead hang · pull your shoulders down first ·
+    chest to the bar · lower slowly · no swinging.
+  - *Ab wheel:* tuck your tailbone (round the lower back slightly) · never let
+    your hips sag · only roll as far as you can come back from · breathe out
+    on the way out.
+  - *One-handed farmer walk:* stand tall, don't lean toward or away from the
+    bell · brace your sides like a wall · crush the handle · shoulders level ·
+    short, steady steps.
+  - *Squat / generic:* feet planted, knees follow the toes · chest up · push
+    the floor away.
+  - *Any rest:* breathe in for 4, out for 6 · shake out your grip · a sip of
+    water.
+- Tips are written as **reminders, not corrections**: the app can't see your
+  form, so it never claims you did something wrong.
+
+## 4h. The mascot cast (planned)
+
+Four characters, all with the same skeleton so every exercise animation works
+for each of them. You pick one on first launch and can switch in Settings at
+any time; all of them are free from the start (no unlock grind). Names are
+placeholders until confirmed.
+
+| Mascot | Look | Personality and voice |
+|---|---|---|
+| **Pip** (the current one) | Headband, blue tee, shorts | The upbeat buddy. Simple, warm, a bit goofy. "Nice one!", "Again tomorrow-ish?" |
+| **Juno** (girl) | Ponytail that swings with every movement (secondary motion), crop top and leggings, sweatband | The sharp, calm coach. Dry wit, technique nerd, quietly proud. Direct but kind. "Good hinge. Hips did the work." / "Rough one. You came anyway. That's the whole game." |
+| **Miso** (cat) | Round cat head with ears, whiskers, a tail with springy physics, tiny paws, a little sweat towel | Sassy, lazy, acts unimpressed but is secretly your biggest fan. Big on rest. "I napped for that whole set. Impressive work though." / "Bad day? Same. One rep, then we lie down. Deal." |
+| **Bjørn** (viking) | Braided beard, horned helmet (historically wrong, he knows), fur vest, broader shoulders | Loud, masculine, loving. Swears **with** you, never **at** you. "FUCK YEAH! Odin saw that!" / "Heavy fucking day to show up on. And you did. Proud of you." |
+
+**Each personality across the moods** (examples for the line bank):
+
+| Moment | Pip | Juno | Miso | Bjørn |
+|---|---|---|---|---|
+| Check-in 1–3 | "Thanks for telling me. Let's keep it easy today." | "Noted. Today we just show up. Anything else is extra." | "Same energy as me every day. We'll go slow." | "Rough seas today, friend. We row anyway, slow and steady." |
+| First set, gentle | "You did it. That first one is the hardest." | "First set done on a hard day. That's the part most people skip." | "You moved. I respect that deeply." | "THERE it is. Hardest fucking rep of the day, done." |
+| Set, steady | "Another one in the bag!" | "Clean set. Same again?" | "Fine. That was good. Don't let it go to your head." | "Hell yes. Again!" |
+| Set, up | "You're flying today!" | "Strong. Want to test the next bell?" | "Okay, show-off. Do another." | "FUCK YEAH! Valhalla is taking notes!" |
+| Upgrade unlocked | "LEVEL UP! Heavier bell unlocked!" | "50 swings. You earned the 20." | "Fine. You can have the bigger bell. I'll watch." | "BY ODIN'S BEARD! Bring the bigger fucking bell!" |
+| Finish, mood down | "Thanks for being honest. You still showed up." | "Not every session fixes the day. This one still counts." | "Some days are just meh. Snack, nap, done." | "Some days the sea wins. You still sailed. Rest well." |
+
+Rules for Bjørn's swearing:
+- Swears at the **weight, gravity, the day or the hype**, never at the user,
+  their body or their performance. No slurs, no insults, no mocking.
+- In gentle mode he gets softer and quieter: fewer caps, the swear is warm
+  ("heavy fucking day"), not hype.
+- Setting **"Viking swears"** (on by default when Bjørn is picked): off turns
+  it into pixel grawlix ("F#%K YEAH").
+
+How it's built:
+- A mascot = `{name, pal, head front + side sprites per face, dims, extras}`
+  where `extras` draws add-ons (ponytail, tail, ears, beard, helmet) with
+  their own small spring physics so they swing after the body moves.
+- Clips stay in pose space and use IK for planted hands and feet, so they fit
+  every body; per-mascot tweaks (Bjørn's wider grip, Miso's shorter legs) are
+  small offsets, not separate animations.
+- The line bank lives in `js/coach.js` per mascot (4e).
 
 ## 5. Juice and side effects (all switchable)
 
@@ -435,19 +652,40 @@ deployable app. Each starts from this plan.
 - **Done when:** a farmer walk can be timed and logged without opening the
   keyboard.
 
-### Session 4: Motivation layer
-- Mood trend: before vs after chart and the average lift (see 4b).
-- Weekly goal pips on the main page, weeks-in-a-row streak with a free skip,
-  cumulative totals with fun comparisons, the **session card** (frame 7),
-  gentle progression suggestions, PR detection, stickers and sticker book,
-  comeback welcome.
-- **Done when:** the session card shows correct numbers for sample data, and
-  the suggestion rules are covered by a small test.
+### Session 4: Mood-aware coaching + rest-time coach (with Pip)
+- `js/coach.js` line bank and picker; gentle / steady / up modes (4e).
+- Mood mode changes the flows (targets hidden, longer rest, softer juice,
+  wrap-up suggestions), the finish texts and the repeated-low card.
+- Rest-time coach (4g): shadow reps, speech bubble beats, form tip bank,
+  tip demo with sparkle, gibberish voice blips.
+- **Done when:** a session started at 2 and one at 8 feel clearly different,
+  and the copy test passes.
 
-### Session 5: Polish (optional)
-- Accessibility (focus order, labels, screen reader text for sprites),
-  performance on a slow phone, sound balance, copy pass, final service worker
-  version bump.
+### Session 5: Upgrade goals
+- Goal editor (exercise editor + tap on the goal bar), goal bar in flows A, B
+  and C, unlock moment, "↺ back to N kg", hit-twice option, upgrade history.
+- **Done when:** 50 swings across sets at 16 kg unlocks 20 kg and the next
+  session starts there.
+
+### Session 6: The mascot cast
+- Juno, Miso and Bjørn: sprites (front and side heads with all faces),
+  palettes, extras with spring physics, per-mascot tweaks for every clip.
+- Mascot picker on first launch and in Settings; "Viking swears" toggle.
+- Their line banks for every moment × mode.
+- **Done when:** all four do every exercise believably and sound like
+  themselves.
+
+### Session 7: Motivation layer
+- Mood trend: before vs after chart and the average lift (4b), split by
+  mood mode.
+- Cumulative totals with fun comparisons, the **session card** (frame 7), PR
+  detection and trophy, stickers and sticker book, comeback welcome.
+- **Done when:** the session card shows correct numbers for sample data.
+
+### Session 8: Polish
+- Leftovers from section 0, accessibility (focus order, labels, screen reader
+  text for sprites), performance on a slow phone, sound balance, copy pass,
+  final service worker version bump.
 
 ---
 
@@ -469,6 +707,20 @@ deployable app. Each starts from this plan.
 5. **Phone only for now.** Design for 360–430 px wide, thumb reach, no hover.
 6. **Vibration is subtle:** 5–12 ms taps, at most a soft double pulse
    (`Juice.haptic`). The old timer alarm buzz was toned down too.
+
+## 8b. Open questions (for the next sessions)
+
+1. **Mascot names:** are Juno (girl), Miso (cat) and Bjørn (viking) good, or
+   do you want other names?
+2. **Gentle-day streak:** on a 1–3 check-in, should a single logged set count
+   for the streak (instead of 5 reps / 30 s)?
+3. **Upgrade rule default:** unlock after hitting the goal **once**, or
+   **twice** (two sessions)?
+4. **Help card region:** which helpline should the repeated-low card link to
+   (for example 113 in the Netherlands), or only a general "talk to someone"
+   text?
+5. **Build order:** sessions 3 → 8 as listed, or bring the mascots / coach
+   forward?
 
 ## 9. Progress log
 

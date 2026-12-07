@@ -749,6 +749,13 @@ const Pixel = (() => {
       part(b,[{x1:1,y1:2.5,x2:19,y2:2.5,r:1}],metal,o);
       part(b,[{x1:10,y1:7,r:2.4},{x1:10,y1:9,x2:10,y2:15,r:1.9},{x1:8.5,y1:15,x2:8.5,y2:18.5,r:1},{x1:11.5,y1:15,x2:11.5,y2:18.5,r:1}],fig,o);
       part(b,[{x1:5,y1:3,x2:7.5,y2:9.5,r:1},{x1:15,y1:3,x2:12.5,y2:9.5,r:1}],fig,o);
+    } else if(kind==="trophy"){
+      const gold = (x,y,inf,e)=> e.top||x<9 ? "#FFE680" : e.edge ? "#C99A00" : "#FFD23F";
+      part(b,[{x1:5,y1:6,x2:5,y2:8.5,r:2.2},{x1:15,y1:6,x2:15,y2:8.5,r:2.2}],gold,o);
+      part(b,[{x1:5,y1:6.5,x2:5,y2:8,r:.9},{x1:15,y1:6.5,x2:15,y2:8,r:.9}],()=>c,null);
+      part(b,[{x1:10,y1:5,x2:10,y2:8.5,r:4.4}],gold,o);
+      part(b,[{x1:10,y1:12,x2:10,y2:14.5,r:1}],gold,o);
+      part(b,[{x1:7,y1:16.2,x2:13,y2:16.2,r:1.3}],(x,y,inf,e)=>e.edge?"#3A2E1A":"#6B5530",o);
     } else if(kind==="timer"){
       part(b,[{x1:10,y1:2.5,x2:10,y2:4,r:1.2}],metal,o);
       part(b,[{x1:10,y1:11.5,r:6.6}],(x,y,inf,e)=>e.edge?"#C9D2DC":"#FFFFFF",o);

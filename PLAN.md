@@ -38,10 +38,11 @@ write code.
   voices and line banks; picker on first launch and in Settings; "Viking
   swears" switch (4h, session 6).
 - ✅ `kgStep` ("Weight step") in the exercise editor.
+- ✅ **Motivation layer** (session 7): personal records with a trophy, session
+  card, lifetime totals with fun comparisons, stickers, Stats sheet with the
+  mood chart, comeback welcome, "try a bit more next time?".
 
 **Still to build**
-- ⬜ Motivation layer: mood trend chart, cumulative totals with fun
-  comparisons, session card, PR moments, stickers, comeback welcome (section 4).
 - ⬜ Smaller leftovers: adding a feel rating to
   the set you just logged while resting, long-press to reset the tap pad,
   per-rep blocks in Flow A, PR trophy.
@@ -727,9 +728,8 @@ deployable app. Each starts from this plan.
 
 ## 8b. Open questions (for the next sessions)
 
-1. **Help card region:** which helpline should the repeated-low card link to
-   (for example 113 in the Netherlands), or only a general "talk to someone"
-   text?
+None right now. (Help card, answered in session 7: no helpline; it only
+acknowledges that you've been feeling low for a while.)
 
 ## 9. Progress log
 
@@ -887,4 +887,42 @@ deployable app. Each starts from this plan.
   starts at 20 kg → back to 16 kg; push-up and farmer-walk goal bars update
   live; all four mascots in a flow; offline and the v8 cache; regression run
   of the session 4 test.
+
+### Session 7 – done
+- Answers: mood chart lives in a new **Stats** sheet; the session card comes
+  **after** the before/after result; records for heaviest weight, most reps in
+  a set (at that weight or more), longest set, best set (kg × reps), biggest
+  workout per exercise (reps, kg, time) and most reps in one workout; the help
+  card only acknowledges ("You've been feeling low for a while. I see that.").
+- `js/motivation.js` (`Motiv`): records are computed from history, so nothing
+  extra is stored. The first time you do an exercise is never a "record".
+- **Trophy:** a record set gets a small pixel trophy dropping into the scene
+  ("New record · most reps: 17"), a fanfare, screen shake if switched on (not
+  on gentle days) and the coach's `pr` line in the rest bubble.
+- **Session card** (after "Continue →" on the result, or straight after
+  "Skip"): what you did per exercise, week pips, streak, lifetime total
+  counting up with a comparison ("4,160 kg ≈ 2.8 × a car"), new records, new
+  stickers dropping in, the coach's sign-off line, **Nice!**.
+- **Try a bit more?** On the card, when an exercise has no upgrade goal and
+  felt easy/good at the same numbers in two workouts in a row: "Try 22 reps
+  next time? [Sure] [Not yet]". Never on gentle days, one per workout, "not
+  yet" stays quiet for a week. "Sure" makes the next workout start at 22 reps
+  (Flow A) or shows "try 22" / "try 1:10" as the ghost (Flows B and C).
+- **Stickers** (18): first/10/25/50/100 workouts, early bird, night owl,
+  weekend warrior, rough-day lifter, mood booster, welcome back, note taker,
+  variety pack, goal week, 7- and 30-day streak, record breaker, level up.
+  Saved in `settings.stickers`, never taken away; the book shows the ones you
+  have and how many are left to discover.
+- **Stats sheet** (header → Stats): totals tiles (workouts, days, kg, reps,
+  time, distance, each with a comparison), the average mood change overall
+  and per mood band, a before/after dot chart of the last 14 check-ins
+  (amber = before, blue = after, colours checked for colour blindness in light
+  and dark; tap a column for the numbers; "Show as table"), personal records
+  per exercise, sticker book.
+- **Comeback welcome:** after 7+ days away, the check-in screen opens with the
+  coach's `comeback` line. New coach moments `pr`, `comeback` and `card` for
+  all four coaches (17 moments now).
+- Service worker v9. Tested light and dark: comeback, record trophy, card with
+  records, stickers and suggestion, "Sure" → next workout starts at 22 reps,
+  Stats sheet with chart tooltip and records; session 4–6 tests still pass.
 

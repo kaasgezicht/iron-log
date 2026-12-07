@@ -74,6 +74,8 @@ function normalizeEx(e){
   }
   if(Array.isArray(e.upgrades)) x.upgrades = e.upgrades.map(u=>({date:u.date, from:+u.from||0, to:+u.to||0, text:String(u.text||"")}));
   if(e.startKg!=null && isFinite(+e.startKg)) x.startKg = +e.startKg;
+  if(e.tryNext && (+e.tryNext.reps || +e.tryNext.sec)) x.tryNext = +e.tryNext.reps ? {reps:+e.tryNext.reps} : {sec:+e.tryNext.sec};
+  if(e.tryNo) x.tryNo = String(e.tryNo);
   return x;
 }
 function normalizeEntry(e){

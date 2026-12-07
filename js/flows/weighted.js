@@ -15,7 +15,7 @@ Flows.weighted = (() => {
     const fresh = !F.sessSets().length;
     const start = {
       kg: fresh ? Goals.startKg(ex, prev ? prev.weight : (isKB ? 16 : 20)) : prev.weight,
-      reps: prev ? (ex.uni ? 0 : totalReps(prev)) : 10,
+      reps: fresh && ex.tryNext && ex.tryNext.reps && !ex.uni ? ex.tryNext.reps : prev ? (ex.uni ? 0 : totalReps(prev)) : 10,
       repsL: prev ? (prev.repsL || totalReps(prev)) : 10,
       repsR: prev ? (prev.repsR || totalReps(prev)) : 10,
     };

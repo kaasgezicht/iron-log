@@ -191,6 +191,10 @@ const QL = (() => {
     go.onclick = () => { Sessions.start(pk.get()); Juice.press(go, "select", "success"); toPicker(); };
     skip.onclick = () => { Sessions.start(null); Juice.sfx("tap"); toPicker(); };
     body.append(cv, q, sub, pk.el, lbl, reply, go, skip);
+    // back after a week or more: a warm welcome before anything else
+    const last = Streak.compute().last;
+    if(last && (new Date(todayISO()+"T12:00:00") - new Date(last+"T12:00:00"))/864e5 >= 7)
+      setTimeout(()=>Coach.say(reply, Coach.line("comeback", "steady"), "steady"), 500);
     [...body.children].forEach((c,i)=>Juice.anim(c,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],"bouncy",{delay:120+i*45,fill:"backwards"}));
   }
   function toPicker(){
@@ -360,7 +364,7 @@ const QL = (() => {
     const pk = Mood.picker({onPick:v=>{ lbl.textContent = Mood.LABELS[v]; lbl.style.color = Mood.COLORS[v-1];
       m.face = Mood.face(v); m.redraw(); saveB.disabled = false; }});
     saveB.onclick = () => { Sessions.finish(s, pk.get()); result(s, body, m); };
-    skip.onclick = () => { Sessions.finish(s, null); Juice.sfx("tap"); after(); };
+    skip.onclick = () => { Sessions.finish(s, null); Juice.sfx("tap"); if(thenStart){ Motiv.award(s, Motiv.sessionPRs(s)); after(); } else card(s, body); };
     body.append(cv, title, list, streak, q, before, pk.el, lbl, saveB, skip);
     [...body.children].forEach((c,i)=>Juice.anim(c,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],"bouncy",{delay:120+i*40,fill:"backwards"}));
   }
@@ -372,8 +376,9 @@ const QL = (() => {
     r.innerHTML = (s.before!=null ? '<div class="fin-arrow"><span style="color:'+Mood.COLORS[s.before-1]+'">'+s.before+'</span> → <span style="color:'+Mood.COLORS[s.after-1]+'">'+s.after+'</span></div>'
                                   : '<div class="fin-arrow"><span style="color:'+Mood.COLORS[s.after-1]+'">'+s.after+'</span></div>')+
       '<p>'+escapeHTML(Coach.finish(s))+'</p>';
-    const nice = UI.h("button","pxbtn ql-wide primary",'<span class="face">'+(thenStart ? "Start today's workout →" : "Nice!")+'</span>');
-    nice.onclick = () => { Juice.press(nice, "select", "select"); after(); };
+    const nice = UI.h("button","pxbtn ql-wide primary",'<span class="face">'+(thenStart ? "Start today's workout →" : "Continue →")+'</span>');
+    nice.onclick = () => { Juice.press(nice, "select", "select");
+      if(thenStart){ Motiv.award(s, Motiv.sessionPRs(s)); after(); } else card(s, body); };
     r.appendChild(nice);
     if(Coach.needsHelpCard()) r.appendChild(Coach.helpCard());
     // swap the question for the result
@@ -382,6 +387,58 @@ const QL = (() => {
     Juice.anim(r, [{opacity:0, transform:"scale(.8)"},{opacity:1, transform:"none"}], "bouncy");
     if(up){ const b = r.querySelector(".fin-arrow").getBoundingClientRect(); Juice.confetti(b.left+b.width/2, b.top+10, null, 44); }
     renderWeek();
+  }
+  /* ---------- the session card (frame 7): what you did, the week, totals, records, stickers ---------- */
+  function card(s, body){
+    const md = Coach.mode(s);
+    const prs = Motiv.sessionPRs(s), fresh = Motiv.award(s, prs), sg = Motiv.suggestion(s);
+    body.innerHTML = "";
+    const cv = UI.h("canvas","px big"); cv.setAttribute("aria-hidden","true");
+    const m = Pixel.mascot(cv, {still: !Juice.fx().idle});
+    m.play("cheer", {once:true, loops:3});
+    const c = UI.h("div","scard");
+    c.appendChild(UI.h("div","sc-title","★ Session done ★"));
+    c.appendChild(UI.h("ul","fin-list", summary(s)));
+    c.appendChild(UI.h("div","ql-week sc-week", pipsHTML()+"<span>"+weekText()+"</span>"));
+    const st = Streak.compute();
+    if(st.current >= 2){ const sk = UI.h("div","ql-streak"); Streak.render(sk); c.appendChild(sk); }
+    // lifetime total: kg if you lift, otherwise reps or time; it only ever grows
+    const T = Motiv.totals();
+    const pick = T.kg ? ["Total moved ever", T.kg, Motiv.fmtKg, "kg"] : T.reps ? ["Total reps ever", T.reps, v=>Math.round(v).toLocaleString("en-US"), "reps"] : ["Total time ever", T.sec, Motiv.fmtLong, "sec"];
+    const tot = UI.h("div","sc-total"), n = UI.h("b"), cmp = Motiv.compare(pick[3], pick[1]);
+    tot.append(UI.h("span", null, pick[0]), n);
+    if(cmp) tot.appendChild(UI.h("small", null, cmp.emoji+" ≈ "+escapeHTML(cmp.text)));
+    c.appendChild(tot); Motiv.countUp(n, pick[1], pick[2]);
+    if(prs.length){
+      const pr = UI.h("div","sc-prs");
+      pr.innerHTML = '<div class="sc-h">🏆 New record'+(prs.length>1?"s":"")+'</div>'+prs.slice(0,5).map(p=>'<div>'+escapeHTML(p.text)+'</div>').join("");
+      c.appendChild(pr);
+    }
+    if(fresh.length){
+      const sb = UI.h("div","sc-stickers");
+      sb.appendChild(UI.h("div","sc-h", "New sticker"+(fresh.length>1?"s":"")+"!"));
+      const row = UI.h("div","st-book"); fresh.forEach(k=>row.appendChild(Motiv.stickerEl(k, todayISO())));
+      sb.appendChild(row); c.appendChild(sb);
+      [...row.children].forEach((x,i)=>Juice.anim(x, [{transform:"translateY(-40px) rotate(-12deg) scale(.4)", opacity:0},{transform:"none", opacity:1}], "bouncy", {delay:700+i*220, fill:"backwards"}));
+      setTimeout(()=>Juice.sfx("pop"), 700);
+    }
+    if(sg){
+      const box = UI.h("div","sc-suggest");
+      box.innerHTML = '<div>💡 '+escapeHTML(sg.why)+' <b>'+escapeHTML(sg.text)+'</b></div>';
+      const yes = UI.h("button","tag","Sure"), no = UI.h("button","tag","Not yet"); yes.type = no.type = "button";
+      yes.onclick = () => { Motiv.acceptTry(sg); Juice.sfx("select"); box.innerHTML = "<div>👍 Noted. It's waiting for you next time.</div>"; };
+      no.onclick = () => { Motiv.declineTry(sg); Juice.sfx("tap"); box.innerHTML = "<div>No problem. Same again is great too.</div>"; };
+      const r = UI.h("div","tags"); r.append(yes, no); box.appendChild(r); c.appendChild(box);
+    }
+    const say = UI.h("div","say", '<span class="say-t"></span>'); say.hidden = true;
+    const nice = UI.h("button","pxbtn ql-wide primary",'<span class="face">Nice!</span>'); nice.type = "button";
+    nice.onclick = () => { Juice.press(nice, "select", "select"); after(); };
+    body.append(cv, c, say, nice);
+    [...body.children].forEach((x,i)=>Juice.anim(x,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],"bouncy",{delay:60+i*60,fill:"backwards"}));
+    setTimeout(()=>Coach.say(say, Coach.line("card", md), md), 500);
+    Juice.sfx("yay");
+    el("ql-finback").hidden = true;
+    body.closest(".ql-panel").scrollTop = 0;
   }
   function after(){
     if(thenStart){ thenStart = false; renderMood(); history.replaceState({v:"pick", d:depth()}, ""); setTrack("mood", true); return; }
@@ -527,6 +584,12 @@ const QL = (() => {
     el("p-remind-status").textContent = st.text;
     el("p-remind-status").classList.toggle("warn", !!S().remind && !st.ok);
   }
+  function bindStats(){
+    const sheet = el("stats");
+    el("openstats").onclick = () => { Motiv.renderStats(el("stats-body")); sheet.classList.add("open"); Juice.sfx("select"); };
+    el("closestats").onclick = () => sheet.classList.remove("open");
+    sheet.onclick = ev => { if(ev.target===sheet) sheet.classList.remove("open"); };
+  }
   function bindPrefs(){
     const sheet = el("prefs");
     el("openprefs").onclick = () => { syncPrefs(); sheet.classList.add("open"); };
@@ -567,7 +630,7 @@ const QL = (() => {
     Juice.fx(); // fill effect defaults into settings
     // one-time: the default farmer walk becomes one-handed (left and right timed separately)
     if(!S().migFarmerUni){ const w = byId("walk"); if(w && w.name==="Farmer walks") w.uni = true; S().migFarmerUni = 1; save(true); }
-    renderWeek(); applyClassic(); bindPrefs(); syncPrefs();
+    renderWeek(); applyClassic(); bindPrefs(); bindStats(); syncPrefs();
     heroMascot = Pixel.mascot(el("ql-heromascot"), {still: !Juice.fx().idle});
     applyIdle();
     el("ql-plus").onclick = open;
@@ -580,7 +643,7 @@ const QL = (() => {
       if(isOpen && ev.code==="Space" && !/BUTTON|INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ ev.stopImmediatePropagation(); return; }
       if(ev.key==="Escape"){
         if(isOpen){ ev.stopImmediatePropagation(); requestClose(); }
-        el("prefs").classList.remove("open");
+        el("prefs").classList.remove("open"); el("stats").classList.remove("open");
       }
     }, true);
     // keep the week pips fresh whenever the app re-renders (e.g. after logging in classic mode)
@@ -595,5 +658,5 @@ const QL = (() => {
   }
   init();
 
-  return {open, close, renderWeek, flowOf, lastEntry, describe, FLOW_LABEL, goFinish};
+  return {open, close, renderWeek, flowOf, lastEntry, describe, FLOW_LABEL, goFinish, weekDays};
 })();

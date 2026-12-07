@@ -27,6 +27,7 @@
   <div class="hbtn">
     <button class="ghost" id="theme" title="Toggle dark mode">Dark</button>
     <button class="ghost" id="opensettings">Exercises</button>
+    <button class="ghost" id="openstats">Stats</button>
     <button class="ghost" id="openprefs">Settings</button>
   </div>
   <div id="status"></div>
@@ -179,6 +180,15 @@
 
 </div>
 
+<!-- ============ STATS ============ -->
+<div class="modal" id="stats">
+  <div class="sheet">
+    <h2>Stats</h2>
+    <div id="stats-body"></div>
+    <div class="row" style="margin-top:14px"><div style="flex:0 0 auto"><button id="closestats">Done</button></div></div>
+  </div>
+</div>
+
 <!-- ============ SETTINGS ============ -->
 <div class="modal" id="settings">
   <div class="sheet">
@@ -310,6 +320,7 @@
 <script src="js/remind.js"></script>
 <script src="js/coach.js"></script>
 <script src="js/goals.js"></script>
+<script src="js/motivation.js"></script>
 <script src="js/flows/weighted.js"></script>
 <script src="js/flows/bodyweight.js"></script>
 <script src="js/flows/timed.js"></script>

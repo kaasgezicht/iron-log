@@ -25,7 +25,10 @@ Flows.bodyweight = (() => {
       const c = {n:0, L:0, R:0, side:"L"};
       const total = () => ex.uni ? c.L + c.R : c.n;
       const gentle = F.mode()==="gentle";              // gentle day: no targets, no ghost
-      const ghostN = prev && !gentle ? (ex.uni ? null : totalReps(prev)) : null;
+      // "try 13 next time?" accepted on the session card: that becomes the ghost to reach
+      const tryN = !gentle && !ex.uni && ex.tryNext && ex.tryNext.reps ? ex.tryNext.reps : 0;
+      const ghostN = tryN || (prev && !gentle ? (ex.uni ? null : totalReps(prev)) : null);
+      const gl = tryN ? "try " : "last time ";
       let matched = false;
 
       /* L / R toggle for one-sided exercises */
@@ -87,7 +90,7 @@ Flows.bodyweight = (() => {
         UI.odometer(countEl, String(ex.uni ? c[c.side] : t), dir);
         pad.setAttribute("aria-label", "Add one rep"+(ex.uni ? " on the "+(c.side==="L"?"left":"right") : "")+", now "+t);
         if(ghostN){
-          ghost.textContent = t>=ghostN ? "last time "+ghostN+" ✓" : "last time "+ghostN;
+          ghost.textContent = t>=ghostN ? gl+ghostN+" ✓" : gl+ghostN;
           bar.style.width = Math.min(100, t/ghostN*100)+"%";
         } else if(gentle){ ghost.textContent = "no targets today"; bar.parentNode.hidden = true;
         } else if(prev && ex.uni){

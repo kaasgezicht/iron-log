@@ -67,7 +67,9 @@ Flows.timed = (() => {
       const ms = {L:0, R:0, one:0};
       let side = sides[0], run = null, raf = 0;
       const gentle = F.mode()==="gentle";              // gentle day: no targets, no ghost
-      const ghostOf = sd => !prev || gentle ? 0 : (sd==="one" ? totalSec(prev) : (sd==="L" ? prev.secL : prev.secR) || 0) * 1000;
+      const trySec = !gentle && ex.tryNext && ex.tryNext.sec ? ex.tryNext.sec : 0;
+      const gl = trySec ? "try " : "last time ";
+      const ghostOf = sd => trySec ? trySec*1000 : !prev || gentle ? 0 : (sd==="one" ? totalSec(prev) : (sd==="L" ? prev.secL : prev.secR) || 0) * 1000;
       const passed = {L:false, R:false, one:false};
       const target = () => (ex.setSec || 60) * 1000;
       const total = () => ms.L + ms.R + ms.one;
@@ -136,7 +138,7 @@ Flows.timed = (() => {
         digits.textContent = countdown ? fmtHund(Math.max(0, target() - t)) : fmtHund(t);
         const g = ghostOf(side);
         if(countdown){ ghost.textContent = "count down from "+fmtTime(target()/1000); bar.style.width = Math.min(100, t/target()*100)+"%"; }
-        else if(g){ ghost.textContent = (t>=g ? "last time "+fmtTime(g/1000)+" ✓" : "last time "+fmtTime(g/1000)); bar.style.width = Math.min(100, t/g*100)+"%"; }
+        else if(g){ ghost.textContent = (t>=g ? gl+fmtTime(g/1000)+" ✓" : gl+fmtTime(g/1000)); bar.style.width = Math.min(100, t/g*100)+"%"; }
         else { ghost.textContent = gentle ? "no targets today" : prev ? "no time for this side last time" : "first time, any time is great"; bar.style.width = "0"; }
         clock.classList.toggle("beat", !countdown && !!g && t>=g);
         clock.classList.toggle("running", !!run);

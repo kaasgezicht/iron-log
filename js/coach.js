@@ -323,6 +323,78 @@ const Coach = (() => {
       up:     ["BY ODIN'S BEARD! Bring the bigger fucking bell! {next}!"],
     },
   };
+  /* session 7: a personal record, the welcome after a long break, the session card sign-off */
+  const MORE = {
+    pip: {
+      pr: {
+        gentle: ["A new record. On a day like this. Wow."],
+        steady: ["NEW RECORD! {pr}!", "That's a personal best: {pr}!"],
+        up:     ["NEW RECORD! {pr}! You're on fire!"],
+      },
+      comeback: {
+        gentle: ["Hey, you're back! I missed you. We'll keep it easy."],
+        steady: ["Welcome back! No catching up needed. Today is day one again."],
+        up:     ["You're back! Let's have some fun!"],
+      },
+      card: {
+        gentle: ["You did it. Rest well."],
+        steady: ["Good work today. See you next time!"],
+        up:     ["What a session! See you next time!"],
+      },
+    },
+    juno: {
+      pr: {
+        gentle: ["Personal best. On a hard day, too. Noted."],
+        steady: ["Personal best: {pr}. Clean work.", "New record: {pr}. That's progress."],
+        up:     ["Personal best: {pr}. Strong."],
+      },
+      comeback: {
+        gentle: ["Good to see you. Start small. It all still counts."],
+        steady: ["Welcome back. Strength comes back faster than you think."],
+        up:     ["Welcome back. Let's pick up where we left off."],
+      },
+      card: {
+        gentle: ["That counts. Rest up."],
+        steady: ["Solid session. Recover well."],
+        up:     ["Strong day. Recover well, come back sharp."],
+      },
+    },
+    miso: {
+      pr: {
+        gentle: ["A record? Today? Fine. I'm impressed."],
+        steady: ["New record: {pr}. I'm not purring. You're purring.", "{pr}. Okay, that was cool."],
+        up:     ["NEW RECORD! {pr}! I knocked a glass off the table in celebration."],
+      },
+      comeback: {
+        gentle: ["Oh, you're back. I kept your spot warm. Literally, I slept on it."],
+        steady: ["Look who's back. I pretended not to notice. I noticed."],
+        up:     ["You're back! I mean. Whatever. Let's go."],
+      },
+      card: {
+        gentle: ["Good. Now we both nap."],
+        steady: ["Acceptable work. Treats are in order."],
+        up:     ["Fine. You were great. Don't let it go to your head."],
+      },
+    },
+    bjorn: {
+      pr: {
+        gentle: ["A new record, on a heavy day. The skalds will sing of this."],
+        steady: ["NEW RECORD! {pr}! SKÅL!", "{pr}! A personal best, by Odin!"],
+        up:     ["NEW FUCKING RECORD! {pr}! VALHALLA!"],
+      },
+      comeback: {
+        gentle: ["The longship waited for you, friend. We row slow today."],
+        steady: ["The warrior returns! No shame in a long voyage. Welcome home."],
+        up:     ["YOU'RE BACK! Let's lift some heavy things!"],
+      },
+      card: {
+        gentle: ["You fought today. Rest by the fire, friend."],
+        steady: ["Good battle! Eat, drink, rest. SKÅL!"],
+        up:     ["WHAT A FUCKING DAY! SKÅL!"],
+      },
+    },
+  };
+  Object.keys(MORE).forEach(k=>Object.assign(LINES[k], MORE[k]));
   const NAMES = {pip:"Pip", juno:"Juno", miso:"Miso", bjorn:"Bjørn"};
   const MOMENTS = Object.keys(LINES.pip);
   /* "Viking swears" off: pixel grawlix instead */
@@ -435,8 +507,7 @@ const Coach = (() => {
   function helpCard(){
     state.settings.helpShown = Date.now(); save(true);
     const c = UI.h("div","help-card");
-    c.innerHTML = "<b>Rough stretch lately.</b><span>Talking to someone you trust, your GP or a local helpline can help too. "+
-      "I'm a training buddy, not a therapist, but I'm glad you keep showing up.</span>";
+    c.innerHTML = "<b>You've been feeling low for a while.</b><span>I see that. Thanks for telling me, and for still showing up.</span>";
     const x = UI.h("button","linkbtn","Okay"); x.type = "button";
     x.onclick = () => { Juice.anim(c, [{opacity:1},{opacity:0, transform:"scale(.95)"}], "snappy", {fill:"forwards"}).finished.then(()=>c.remove()); };
     c.appendChild(x);
@@ -506,6 +577,7 @@ const Coach = (() => {
       const g = o.goalHit;
       const first = o.wrap ? line("wrap", md)
         : g ? line("goalHit", md, {left: g.left, next: Goals.nextText(ex.goal, ex)})
+        : o.pr ? line("pr", md, {pr: o.pr.short})
         : line(o.first ? "first" : o.beat ? "beat" : "set", md, vars);
       later(()=>say(bubble, first, md), 120);
       later(shadow, o.startDelay||0);

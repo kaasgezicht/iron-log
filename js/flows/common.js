@@ -312,9 +312,13 @@ const UI = (() => {
         setTimeout(()=>Goals.celebrate(ex, {from:u.from, to:u.to, text:u.text}, md), streakPop ? 3600 : 900);
       }
       lastLive = null; goal();
+      // a personal record: a small trophy drops into the scene (not on the very first time you do something)
+      const prs = Motiv.setPRs(e);
+      if(prs.length) setTimeout(()=>Motiv.trophy(scene, prs[0], md), 650);
+      Motiv.tryDone(ex, e);
       // "Max" on a gentle day, or two "Max" sets in a row: suggest wrapping up
       const wrap = e.feel===4 && (md==="gentle" || (prevSet && prevSet.feel===4));
-      const info2 = {md, first:firstOfSession, beat:!!info.beat && md!=="gentle", wrap, goalHit: hit && !hit.unlocked ? hit : null,
+      const info2 = {md, first:firstOfSession, beat:!!info.beat && md!=="gentle", wrap, goalHit: hit && !hit.unlocked ? hit : null, pr: prs[0] || null,
         startDelay: Math.max(0, Pixel.CLIPS[cfg.work].dur*times + 1200)};
       setTimeout(()=>{ restView(e, onRest, info2); busy = false; }, 420);
       return e;
@@ -323,7 +327,7 @@ const UI = (() => {
     function restView(e, onNext, info={}){
       const v = h("div","fl-rest");
       const seconds = (ex.restSec || 90) + (info.md==="gentle" ? 30 : 0);
-      const coach = Coach.rest({F:api, cfg, ex, entry:e, seconds, md:info.md, first:info.first, beat:info.beat, wrap:info.wrap, goalHit:info.goalHit, startDelay:info.startDelay});
+      const coach = Coach.rest({F:api, cfg, ex, entry:e, seconds, md:info.md, first:info.first, beat:info.beat, wrap:info.wrap, goalHit:info.goalHit, pr:info.pr, startDelay:info.startDelay});
       v.appendChild(coach.el);
       v.insertAdjacentHTML("beforeend", '<div class="fl-done">Set '+sessSets().length+' ✓ <b>'+escapeHTML(QL.describe(e, ex))+'</b></div>');
       const timer = rest(seconds);

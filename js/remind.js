@@ -24,7 +24,7 @@ const Reminders = (() => {
     if(!("caches" in window)) return;
     try{
       const s = Streak.compute();
-      const data = {on: !!S().remind, last: s.last, streak: s.current, best: s.best, since: S().remindSince || null, from: 7, to: 21};
+      const data = {on: !!S().remind, last: s.last, streak: s.current, best: s.best, since: S().remindSince || null, from: 7, to: 21, coach: Coach.name()};
       const c = await caches.open(META);
       await c.put(KEY, new Response(JSON.stringify(data), {headers:{"Content-Type":"application/json"}}));
     }catch(e){}
@@ -82,13 +82,14 @@ const Reminders = (() => {
   /* the same wording the service worker uses, so the test looks like the real thing */
   function message(d){
     const since = d.last ? Math.round((new Date(todayISO()+"T12:00:00") - new Date(d.last+"T12:00:00"))/864e5) : null;
-    if(d.streak>=2 && since===2) return {title:"Your "+d.streak+"-day streak needs you today 🔥", body:"Just 5 reps keeps it going. Pip is ready when you are."};
-    if(d.last) return {title:"Pip misses you 💪", body:"It's been "+since+" days. 5 easy reps start a new streak. No pressure, just show up."};
+    const who = d.coach || "Pip";
+    if(d.streak>=2 && since===2) return {title:"Your "+d.streak+"-day streak needs you today 🔥", body:"Just 5 reps keeps it going. "+who+" is ready when you are."};
+    if(d.last) return {title:who+" misses you 💪", body:"It's been "+since+" days. 5 easy reps start a new streak. No pressure, just show up."};
     return {title:"Time for a tiny workout? 💪", body:"5 reps is all it takes to start a streak."};
   }
   async function test(){
     if(Notification.permission!=="granted") return false;
-    const s = Streak.compute(), m = message({last:s.last, streak:s.current});
+    const s = Streak.compute(), m = message({last:s.last, streak:s.current, coach:Coach.name()});
     const r = await reg();
     await r.showNotification(m.title, {body:m.body, icon:"icons/icon-192.png", badge:"icons/badge-96.png", tag:TAG, data:{url:"./"}});
     return true;

@@ -221,10 +221,35 @@ const UI = (() => {
     scene.append(cv, h("div","scene-floor"));
     if(cfg.noFloor) scene.lastChild.hidden = true;
     const stage = h("div","fl-stage");
-    wrap.append(pipsBox, scene, stage); body.appendChild(wrap);
+    const goalBox = h("button","goalbar"); goalBox.type = "button"; goalBox.dataset.noswipe = "1";
+    wrap.append(pipsBox, scene, goalBox, stage); body.appendChild(wrap);
     const pip = Pixel.mascot(cv, {w, h:hh, clip:cfg.hold, kb:cfg.kb||0, still: !Juice.fx().idle});
     const mode = () => Coach.mode(ctx.session());
     Juice.level(mode());
+
+    /* ---------- upgrade goal bar: "🎯 38 / 50 reps at 16 kg → 20 kg · ✓ 1 of 2" ----------
+       hidden on gentle days; live(entry) shows the set in progress */
+    let lastLive = null, wasReached = false;
+    function goal(live){
+      if(live!==undefined) lastLive = live ? normalizeEntry(Object.assign({}, live)) : null;
+      if(mode()==="gentle"){ goalBox.hidden = true; return; }
+      goalBox.hidden = false;
+      if(!ex.goal){
+        goalBox.dataset.t = ""; goalBox.className = "goalbar empty"; goalBox.innerHTML = "🎯 Set an upgrade goal";
+        goalBox.setAttribute("aria-label","Set an upgrade goal for "+ex.name); return;
+      }
+      const p = Goals.progress(ex, sessSets(), lastLive);
+      const txt = Goals.barText(ex, p), cls = "goalbar"+(p.reached ? " reached" : "");
+      if(goalBox.dataset.t===txt+cls) return;          // the timer calls this every frame
+      goalBox.dataset.t = txt+cls; goalBox.className = cls;
+      goalBox.innerHTML = '<span class="gb-txt">🎯 '+escapeHTML(txt)+'</span><span class="gb-bar"><i style="width:'+(p.frac*100)+'%"></i></span>';
+      goalBox.setAttribute("aria-label","Upgrade goal: "+txt+". Tap to edit.");
+      if(p.reached && !wasReached && lastLive) Juice.anim(goalBox, [{transform:"scale(1.06)"},{transform:"none"}], "bouncy");
+      wasReached = p.reached;
+    }
+    goalBox.onclick = () => { Juice.sfx("tap"); Goals.editor(ex, curKg(), () => goal()); };
+    const curKg = () => (lastLive && lastLive.weight!=null ? lastLive.weight : (sessSets().slice(-1)[0]||QL.lastEntry(ex.id)||{}).weight) || 0;
+    goal();
 
     function renderPips(){
       const n = sessSets().length;
@@ -277,10 +302,19 @@ const UI = (() => {
       setTimeout(()=>{ if(pip.clip==="cheer") pip.play(cfg.hold); }, Pixel.CLIPS[cfg.work].dur*times + 1500);
       // the day now counts toward the streak? celebrate that more than the numbers
       const after = Streak.today();
-      if(!before.counted && after.counted) setTimeout(()=>Streak.celebrate(btn), 700);
+      const streakPop = !before.counted && after.counted;
+      if(streakPop) setTimeout(()=>Streak.celebrate(btn), 700);
+      // upgrade goal: count this workout as a hit (not on gentle days), unlock after N hits
+      Goals.usedStart(ex, e.weight||0);
+      const hit = md!=="gentle" ? Goals.check(ex, s) : null;
+      if(hit && hit.unlocked){
+        const u = Goals.unlock(ex);
+        setTimeout(()=>Goals.celebrate(ex, {from:u.from, to:u.to, text:u.text}, md), streakPop ? 3600 : 900);
+      }
+      lastLive = null; goal();
       // "Max" on a gentle day, or two "Max" sets in a row: suggest wrapping up
       const wrap = e.feel===4 && (md==="gentle" || (prevSet && prevSet.feel===4));
-      const info2 = {md, first:firstOfSession, beat:!!info.beat && md!=="gentle", wrap,
+      const info2 = {md, first:firstOfSession, beat:!!info.beat && md!=="gentle", wrap, goalHit: hit && !hit.unlocked ? hit : null,
         startDelay: Math.max(0, Pixel.CLIPS[cfg.work].dur*times + 1200)};
       setTimeout(()=>{ restView(e, onRest, info2); busy = false; }, 420);
       return e;
@@ -289,7 +323,7 @@ const UI = (() => {
     function restView(e, onNext, info={}){
       const v = h("div","fl-rest");
       const seconds = (ex.restSec || 90) + (info.md==="gentle" ? 30 : 0);
-      const coach = Coach.rest({F:api, cfg, ex, entry:e, seconds, md:info.md, first:info.first, beat:info.beat, wrap:info.wrap, startDelay:info.startDelay});
+      const coach = Coach.rest({F:api, cfg, ex, entry:e, seconds, md:info.md, first:info.first, beat:info.beat, wrap:info.wrap, goalHit:info.goalHit, startDelay:info.startDelay});
       v.appendChild(coach.el);
       v.insertAdjacentHTML("beforeend", '<div class="fl-done">Set '+sessSets().length+' ✓ <b>'+escapeHTML(QL.describe(e, ex))+'</b></div>');
       const timer = rest(seconds);
@@ -317,11 +351,19 @@ const UI = (() => {
       v.appendChild(btn);
       return btn;
     }
+    /* after an unlock the first set starts at the new weight; this chip steps back down, free */
+    function backChip(kgNow, onBack){
+      const u = (ex.upgrades||[]).slice(-1)[0];
+      if(!u || !(u.to > u.from) || Math.abs(kgNow - u.to) > 1e-6 || sessSets().length) return null;
+      const c = h("button","tag same back-chip","↺ back to "+Goals.kgText(u.from)); c.type = "button";
+      c.onclick = () => { Goals.stepBack(ex); Juice.sfx("whoosh"); c.remove(); onBack(u.from); goal(); toast("No problem. The upgrade waits for you."); };
+      return c;
+    }
     function nope(btn, msg){
       Juice.anim(btn, [{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"none"}], "bouncy");
       Juice.sfx("back"); toast(msg);
     }
-    const api = {pip, cv, stage, sessSets, renderPips, swap, rep, log, extras, nope, mode};
+    const api = {pip, cv, stage, sessSets, renderPips, swap, rep, log, extras, nope, mode, goal, backChip};
     return api;
   }
 

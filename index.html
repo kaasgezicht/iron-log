@@ -205,6 +205,7 @@
         </div>
         <div><span class="label">Set timer (s)</span><input id="e-setsec" inputmode="numeric" value="45"></div>
         <div><span class="label">Rest timer (s)</span><input id="e-restsec" inputmode="numeric" value="90"></div>
+        <div><span class="label">Weight step (kg)</span><input id="e-kgstep" inputmode="decimal" placeholder="auto"></div>
       </div>
       <div class="row" style="margin-top:10px;gap:14px">
         <div style="flex:1 1 200px"><label class="inline"><input type="checkbox" id="e-weight"> Tracks added or external weight</label></div>
@@ -263,7 +264,9 @@
 <div class="ql-hello" id="ql-hello" role="dialog" aria-modal="true" aria-labelledby="hello-h" hidden>
   <canvas class="px" id="hello-mascot" aria-hidden="true"></canvas>
   <h2 id="hello-h">Hi, I'm Pip!</h2>
-  <p>I'll cheer you on. How many days a week would you like to train?</p>
+  <p>Pick your coach. You can switch any time in Settings.</p>
+  <div class="cast" id="hello-cast"></div>
+  <p>How many days a week would you like to train?</p>
   <div class="goalpick" id="hello-goals"></div>
   <p class="small">Slow and steady wins. Showing up matters more than big numbers. You can change this any time in Settings.</p>
   <button class="pxbtn ql-wide primary" id="hello-go"><span class="face">Let's go!</span></button>
@@ -279,14 +282,16 @@
     <label class="prefrow"><span class="t">Training reminders<em id="p-remind-status">A nudge after 2 days without training</em></span><input type="checkbox" class="switch" id="p-remind"></label>
     <div class="prefnote"><button class="ghost" id="p-remind-test" hidden>Send a test reminder</button></div>
     <div class="eyebrow prefsub">Coach</div>
-    <label class="prefrow"><span class="t">Form tips during rest<em>Pip shows a tip for your exercise while you rest</em></span><input type="checkbox" class="switch" id="p-tips"></label>
-    <label class="prefrow"><span class="t">Pip's voice<em>Little blips while Pip talks (needs Sounds)</em></span><input type="checkbox" class="switch" id="p-voice"></label>
+    <div class="cast" id="p-cast"></div>
+    <label class="prefrow" id="p-swears-row"><span class="t">Viking swears<em>Bjørn says "FUCK YEAH" with love. Off: "F#%K YEAH"</em></span><input type="checkbox" class="switch" id="p-swears"></label>
+    <label class="prefrow"><span class="t">Form tips during rest<em><span class="coach-name">Pip</span> shows a tip for your exercise while you rest</em></span><input type="checkbox" class="switch" id="p-tips"></label>
+    <label class="prefrow"><span class="t">Coach voice<em>Little blips while <span class="coach-name">Pip</span> talks (needs Sounds)</em></span><input type="checkbox" class="switch" id="p-voice"></label>
     <div class="eyebrow prefsub">Effects</div>
     <label class="prefrow"><span class="t">Sounds<em>Little 8-bit blips and cheers</em></span><input type="checkbox" class="switch" id="p-sound"></label>
     <label class="prefrow"><span class="t">Vibration<em>Short, subtle taps (Android)</em></span><input type="checkbox" class="switch" id="p-haptics"></label>
     <label class="prefrow"><span class="t">Confetti<em>Pixel confetti when you log</em></span><input type="checkbox" class="switch" id="p-confetti"></label>
     <label class="prefrow"><span class="t">Screen shake<em>Only for personal records</em></span><input type="checkbox" class="switch" id="p-shake"></label>
-    <label class="prefrow"><span class="t">Idle animations<em>Pip breathing, the + button bobbing</em></span><input type="checkbox" class="switch" id="p-idle"></label>
+    <label class="prefrow"><span class="t">Idle animations<em><span class="coach-name">Pip</span> breathing, the + button bobbing</em></span><input type="checkbox" class="switch" id="p-idle"></label>
     <div class="eyebrow prefsub">Layout</div>
     <label class="prefrow"><span class="t">Classic mode<em>Show the original log form and timers on the main page</em></span><input type="checkbox" class="switch" id="p-classic"></label>
     <div class="row" style="margin-top:14px"><div style="flex:0 0 auto"><button id="closeprefs">Done</button></div></div>
@@ -304,6 +309,7 @@
 <script src="js/streak.js"></script>
 <script src="js/remind.js"></script>
 <script src="js/coach.js"></script>
+<script src="js/goals.js"></script>
 <script src="js/flows/weighted.js"></script>
 <script src="js/flows/bodyweight.js"></script>
 <script src="js/flows/timed.js"></script>

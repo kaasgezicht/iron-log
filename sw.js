@@ -1,6 +1,6 @@
 /* SPORTON service worker: offline support.
    Bump VERSION whenever you change any file so clients pick up the new cache. */
-const VERSION = "sporton-v7";
+const VERSION = "sporton-v8";
 const META = "ironlog-meta";   // reminder state written by the page (js/remind.js); kept across updates (internal name kept from the old "Iron Log" name)
 const ASSETS = [
   "./",
@@ -21,6 +21,7 @@ const ASSETS = [
   "./js/streak.js",
   "./js/remind.js",
   "./js/coach.js",
+  "./js/goals.js",
   "./js/flows/weighted.js",
   "./js/flows/bodyweight.js",
   "./js/flows/timed.js",
@@ -76,8 +77,9 @@ async function remind(){
   const wins = await self.clients.matchAll({type: "window", includeUncontrolled: true});
   if (wins.some(w => w.visibilityState === "visible")) return;
   let title, body;
-  if (d.last && d.streak >= 2 && since === 2) { title = "Your " + d.streak + "-day streak needs you today 🔥"; body = "Just 5 reps keeps it going. Pip is ready when you are."; }
-  else if (d.last) { title = "Pip misses you 💪"; body = "It's been " + since + " days. 5 easy reps start a new streak. No pressure, just show up."; }
+  const who = d.coach || "Pip";
+  if (d.last && d.streak >= 2 && since === 2) { title = "Your " + d.streak + "-day streak needs you today 🔥"; body = "Just 5 reps keeps it going. " + who + " is ready when you are."; }
+  else if (d.last) { title = who + " misses you 💪"; body = "It's been " + since + " days. 5 easy reps start a new streak. No pressure, just show up."; }
   else { title = "Time for a tiny workout? 💪"; body = "5 reps is all it takes to start a streak."; }
   await self.registration.showNotification(title, {body, icon: "icons/icon-192.png", badge: "icons/badge-96.png", tag: TAG, data: {url: "./"}});
   await c.put(SHOWN, new Response(JSON.stringify({day: today})));

@@ -20,7 +20,7 @@ Flows.bodyweight = (() => {
 
     function entryView(){
       prev = F.sessSets().slice(-1)[0] || QL.lastEntry(ex.id);   // fresh for every set
-      if(addKg==null) addKg = prev ? prev.weight||0 : 0;
+      if(addKg==null) addKg = Goals.startKg(ex, prev ? prev.weight||0 : 0);
       const v = UI.h("div","fl-entry");
       const c = {n:0, L:0, R:0, side:"L"};
       const total = () => ex.uni ? c.L + c.R : c.n;
@@ -69,13 +69,15 @@ Flows.bodyweight = (() => {
       kgChip.onclick = () => {
         if(!kgS){
           kgS = UI.stepper({label:"Added weight", unit:"kg", value:addKg, step:ex.kgStep||2.5, min:0, max:200, decimals:2,
-            onChange:x=>{ addKg = x; showKgChip(); }});
+            onChange:x=>{ addKg = x; showKgChip(); show(0); }});
           kgBox.appendChild(kgS.el);
         }
         kgBox.hidden = !kgBox.hidden; Juice.sfx("tap");
         if(!kgBox.hidden) Juice.anim(kgBox, [{opacity:0, transform:"scaleY(.7)"},{opacity:1, transform:"none"}], "snappy");
       };
       showKgChip();
+      const back = F.backChip(addKg, kg => { addKg = kg; if(kgS) kgS.set(kg); showKgChip(); show(0); });
+      if(back) row.appendChild(back);
 
       /* the "5 reps keeps your streak" nudge, only until today counts */
       const nudge = UI.h("div","bw-nudge"); v.appendChild(nudge);
@@ -99,6 +101,7 @@ Flows.bodyweight = (() => {
           fill.textContent = "↺ "+pn+" like last time"; fill.hidden = t>0;
         } else fill.hidden = true;
         paintSides();
+        F.goal({weight:addKg, reps: ex.uni ? 0 : c.n, repsL: ex.uni ? c.L : 0, repsR: ex.uni ? c.R : 0});
         const td = Streak.today();
         if(td.counted) nudge.hidden = true;
         else {

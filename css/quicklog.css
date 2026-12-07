@@ -119,7 +119,7 @@ html[data-theme="dark"]{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
   padding:calc(20px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));text-align:center;overflow-y:auto}
 .ql-hello[hidden]{display:none}
-.ql-hello canvas{width:120px;height:152px}
+.ql-hello #hello-mascot{width:90px;height:114px}
 .ql-hello h2{font-family:"Arial Narrow",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.16em;font-size:24px;margin:0}
 .ql-hello p{margin:0;max-width:330px;color:var(--ink);font-size:15px;line-height:1.45}
 .ql-hello .small{color:var(--iron);font-size:12px}
@@ -325,6 +325,49 @@ html[data-theme="dark"]{
 .prefnote{padding:8px 0 2px}
 .prefnote button[hidden]{display:none}
 #p-remind-status.warn{color:var(--warn)}
+
+/* ---------- the cast: pick your coach ---------- */
+.cast{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;width:100%;max-width:380px;margin:4px auto 8px}
+.cast-card{--d:4px;min-width:0}
+.cast-card > .face{flex-direction:column;gap:2px;height:auto;padding:6px 2px 7px}
+.cast-card canvas{width:60px;height:76px}
+.cast-card b{font:700 13px/1.1 "Arial Narrow",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--ink)}
+.cast-card small{font-size:10px;line-height:1.2;color:var(--iron);text-align:center;min-height:2.4em}
+.cast-card[aria-checked="true"]{--face:var(--gold)}
+.cast-card[aria-checked="true"] small{color:#3A2E00}
+.cast-card[aria-checked="true"] b{color:#1B1F27}
+.cast-say{grid-column:1 / -1;max-width:none;width:100%;min-height:0;font-size:13px}
+.prefrow[hidden]{display:none}
+
+/* ---------- upgrade goal bar ---------- */
+.goalbar{display:flex;flex-direction:column;gap:5px;width:100%;margin:0 0 10px;padding:7px 10px;border:2px solid var(--hair);background:var(--field);
+  color:var(--ink);clip-path:var(--notch);border-radius:0;font:600 12px/1.25 ui-monospace,Menlo,monospace;text-align:left;cursor:pointer;min-height:40px;justify-content:center}
+.goalbar[hidden]{display:none}
+.goalbar.empty{align-items:center;font-family:system-ui,sans-serif;color:var(--iron);border-style:dashed}
+.goalbar.reached{border-color:var(--good);background:color-mix(in srgb, var(--good) 16%, var(--field))}
+.gb-bar{display:block;height:6px;background:color-mix(in srgb, var(--ink) 12%, transparent)}
+.gb-bar i{display:block;height:100%;background:var(--gold);transition:width .25s steps(6,end)}
+.goalbar.reached .gb-bar i{background:var(--good)}
+.back-chip{font-size:13px;padding:8px 12px}
+
+/* ---------- goal editor sheet ---------- */
+.goal-sheet{position:absolute;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,14,18,.45)}
+.goal-card{width:100%;max-height:92%;overflow-y:auto;display:flex;flex-direction:column;gap:10px;background:var(--ql-bg);
+  border-top:3px solid var(--px-line);padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+.goal-card .ql-title{text-align:center}
+.goal-card .ql-sub{text-align:center}
+.goal-body{display:flex;flex-direction:column;gap:10px}
+.goal-hint{text-align:center;font:600 13px/1 ui-monospace,Menlo,monospace;color:var(--iron)}
+.goal-text{width:100%;padding:10px;border:2px solid var(--hair);background:var(--field);color:var(--ink);font-size:14px;border-radius:0}
+.goal-btns{display:flex;flex-direction:column;gap:8px;align-items:center;margin-top:4px}
+
+/* ---------- upgrade unlocked ---------- */
+.upgradepop b{color:#0E8F6E}
+.upgradepop .up-icons{display:flex;align-items:center;gap:10px;margin:4px 0}
+.upgradepop .up-icons canvas{width:32px;height:32px}
+.upgradepop .up-icons canvas:last-child{width:48px;height:48px}
+.upgradepop .up-arrow{font:700 20px/1 ui-monospace,Menlo,monospace;color:var(--ink)}
+.upgradepop em{max-width:240px;font-style:normal;font-size:14px;line-height:1.4;text-align:center;color:var(--ink)}
 
 @media(prefers-reduced-motion:reduce){
   .ql-streak.due .flame{animation:none}

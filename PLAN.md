@@ -32,14 +32,17 @@ write code.
 - ✅ Installable PWA, offline, hosted on GitHub Pages (repo must be public and
   Pages switched on by hand).
 
+- ✅ **Upgrade goals per exercise** with goal bar, editor, hit-twice rule,
+  unlock moment and "↺ back to N kg" (4f, session 5).
+- ✅ **Mascot cast:** Pip, Juno, Miso and Bjørn with their own sprites,
+  voices and line banks; picker on first launch and in Settings; "Viking
+  swears" switch (4h, session 6).
+- ✅ `kgStep` ("Weight step") in the exercise editor.
+
 **Still to build**
-- ⬜ **Upgrade goals per exercise** ("50 swings in a session → take the heavier
-  bell") (4f).
-- ⬜ **Mascot cast:** a girl, a cat and a viking next to Pip, each with their own
-  personality and voice (4h).
 - ⬜ Motivation layer: mood trend chart, cumulative totals with fun
   comparisons, session card, PR moments, stickers, comeback welcome (section 4).
-- ⬜ Smaller leftovers: `kgStep` in the exercise editor, adding a feel rating to
+- ⬜ Smaller leftovers: adding a feel rating to
   the set you just logged while resting, long-press to reset the tap pad,
   per-rep blocks in Flow A, PR trophy.
 - ⬜ Polish: accessibility pass, slow-phone performance, sound balance, copy pass.
@@ -438,7 +441,7 @@ logged set counts for the streak instead of 5 reps / 30 s.
 - The mode is stored on the session (`session.mode`) so later charts can show
   how training went on low vs good days.
 
-## 4f. Upgrade goals per exercise (planned)
+## 4f. Upgrade goals per exercise (built in session 5)
 
 You decide what earns the next step. Hitting it **unlocks** the upgrade; it's
 permission, not an obligation.
@@ -513,7 +516,7 @@ During the rest timer the mascot keeps you company:
 - Tips are written as **reminders, not corrections**: the app can't see your
   form, so it never claims you did something wrong.
 
-## 4h. The mascot cast (planned)
+## 4h. The mascot cast (built in session 6)
 
 Four characters, all with the same skeleton so every exercise animation works
 for each of them. You pick one on first launch and can switch in Settings at
@@ -846,3 +849,42 @@ deployable app. Each starts from this plan.
 - Tested: a check-in-2 session (reply, gentle bubble, no ghost, 3 reps count
   for the streak, wrap-up after "Max", 2:00 rest, tip, finish lead, help card)
   and a check-in-8 session (up copy, tip demo with sparkle, tap for next tip).
+
+### Sessions 5 + 6 – done
+- **The cast** (`js/pixel.js`): Juno (crop top, headband, ponytail that swings
+  on a spring), Miso (orange cat, striped tail, paws), Bjørn (horned helmet,
+  ginger beard with a braid). Same skeleton as Pip, so every exercise
+  animation works for all four. Each has a voice (pitch + wave shape) for the
+  speech blips.
+- **Line banks** for Juno, Miso and Bjørn for all 14 moments × 3 moods
+  (`js/coach.js`), plus the new moments `hello`, `goalHit` and `upgrade` for Pip.
+  Bjørn swears at the weight and the day, never at you; on gentle days he's
+  quieter and the odd swear is warm ("Heavy fucking day to show up on."). The
+  **Viking swears** switch (Settings → Coach, only shown with Bjørn) turns
+  "FUCK" into "F#%K".
+- **Picker:** four animated cards on the first-launch screen and in Settings.
+  Picking one makes them wave and say hello, and every mascot in the app
+  (hero, picker, check-in, feel faces) switches. Labels and reminder
+  notifications use the coach's name.
+- **Upgrade goals** (`js/goals.js`): types "reps in one workout", "reps in one
+  set", "sets × reps", "time in one workout", "time in one set"; defaults per
+  exercise (swings 50 at 16 → 20 kg, farmer walk 4:00, push-ups 3×15 → +5 kg,
+  pull-ups 3×8 → +2.5 kg, ab wheel 3×10 → standing rollouts). Only sets at the
+  goal weight or heavier count; for one-sided exercises the weaker side counts.
+- **Goal bar** between the mascot and the entry: "🎯 25 / 50 reps at 16 kg →
+  20 kg · ✓ 1 of 2", live while tapping reps or running the timer, hidden on
+  gentle days (gentle workouts don't count as hits, so there's no pressure).
+  Tap it to open the goal sheet (what counts, target, at/unlocks kg or a named
+  next step, unlock after 2 workouts or once, remove).
+- **Unlock:** the coach's `goalHit` line after the first hit; on the last
+  hit an "UPGRADE UNLOCKED" card (small bell → big bell, the coach's
+  `upgrade` line, confetti, fanfare), after the streak popup if both happen.
+  The next workout starts at the new weight with a "↺ back to 16 kg" chip
+  (stepping back is free and re-targets the goal).
+- Exercise editor: **Weight step (kg)** (`kgStep`, blank = auto).
+- Tested (light and dark): pick Bjørn on first launch, swear switch, goal
+  set → 50 swings in workout 1 (hit 1) → workout 2 (unlock popup) → workout 3
+  starts at 20 kg → back to 16 kg; push-up and farmer-walk goal bars update
+  live; all four mascots in a flow; offline and the v8 cache; regression run
+  of the session 4 test.
+

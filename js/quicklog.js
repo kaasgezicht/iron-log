@@ -88,7 +88,7 @@ const QL = (() => {
   const PANEL = {mood:"ql-mood", pick:"ql-pick", input:"ql-input", finish:"ql-finish"};
   const dlg = () => el("ql");
   let isOpen = false, view = null, current = null, busy = false, thenStart = false;
-  let pickMascot = null, heroMascot = null, closeAnim = null, swipeFrom = null;
+  let pickMascot = null, heroMascot = null, closeAnim = null, swipeFrom = null, prefCast = null;
 
   function origin(){
     const r = el("ql-plus").getBoundingClientRect();
@@ -421,6 +421,45 @@ const QL = (() => {
     p.addEventListener("pointercancel", end);
   }
 
+  /* ---------- the cast: pick your coach ----------
+     four animated cards; picking one waves, says hello in that voice and
+     redraws every mascot in the app */
+  const TRAITS = {pip:"Bouncy & cheerful", juno:"Calm, focused coach", miso:"Lazy cat, dry wit", bjorn:"Loud, loving viking"};
+  function castPicker(box, onPick){
+    box.innerHTML = ""; box.dataset.noswipe = "1";
+    box.setAttribute("role","radiogroup"); box.setAttribute("aria-label","Pick your coach");
+    const say = UI.h("div","say cast-say", '<span class="say-t"></span>'); say.hidden = true; say.setAttribute("role","status");
+    const cards = {};
+    Object.keys(Pixel.MASCOTS).forEach(k=>{
+      const b = UI.h("button","pxbtn cast-card"); b.type = "button"; b.dataset.k = k; b.setAttribute("role","radio");
+      b.innerHTML = '<span class="face"><canvas class="px" aria-hidden="true"></canvas><b>'+Coach.NAMES[k]+'</b><small>'+TRAITS[k]+'</small></span>';
+      const m = Pixel.mascot(b.querySelector("canvas"), {still: !Juice.fx().idle});
+      m.m = Pixel.MASCOTS[k]; m.dx = 0; m.redraw();
+      cards[k] = {b, m};
+      b.onclick = () => {
+        const changed = S().mascot!==k;
+        S().mascot = k; save(true); paint();
+        Juice.press(b, "select", "select");
+        m.play("wave", {once:true, loops:2});
+        Coach.say(say, Coach.line("hello", "steady"), "steady"); say.hidden = false;
+        if(changed){ Pixel.redrawAll(); applyCoachName(); onPick && onPick(k); }
+      };
+      box.appendChild(b);
+    });
+    box.appendChild(say);
+    function paint(){ Object.keys(cards).forEach(k=>cards[k].b.setAttribute("aria-checked", (S().mascot||"pip")===k)); }
+    paint();
+    return {paint, cards};
+  }
+  /* "Pip" in labels becomes whoever is coaching */
+  function applyCoachName(){
+    const n = Coach.name();
+    document.querySelectorAll(".coach-name").forEach(e=>e.textContent = n);
+    const hh = el("hello-h"); if(hh) hh.textContent = "Hi, I'm "+n+"!";
+    const sr = el("p-swears-row"); if(sr) sr.hidden = Coach.mascot()!=="bjorn";
+    Reminders.sync();
+  }
+
   /* ---------- first-run hello ---------- */
   function hello(){
     const h = el("ql-hello"); h.hidden = false;
@@ -439,6 +478,8 @@ const QL = (() => {
     }
     const m = Pixel.mascot(el("hello-mascot"));
     m.play("wave", {once:true, loops:3});
+    castPicker(el("hello-cast"), () => m.play("wave", {once:true, loops:2}));
+    applyCoachName();
     [...h.children].forEach((c,i)=>Juice.anim(c,[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],"bouncy",{delay:80+i*70,fill:"backwards"}));
     el("hello-go").onclick = () => {
       S().weeklyGoal = choice; save(true);
@@ -473,6 +514,9 @@ const QL = (() => {
     el("p-classic").checked = classicOn();
     el("p-tips").checked = S().coachTips!==false;
     el("p-voice").checked = S().coachVoice!==false;
+    el("p-swears").checked = S().vikingSwears!==false;
+    if(prefCast) prefCast.paint();
+    applyCoachName();
     syncRemind();
   }
   async function syncRemind(){
@@ -501,6 +545,9 @@ const QL = (() => {
     });
     el("p-classic").onchange = e => { S().classic = e.target.checked; save(true); applyClassic(); };
     el("p-tips").onchange = e => { S().coachTips = e.target.checked; save(true); Juice.sfx("select"); };
+    el("p-swears").onchange = e => { S().vikingSwears = e.target.checked; save(true); Juice.sfx("select");
+      if(e.target.checked) toast("FUCK YEAH! 🪓"); else toast("Okay. Bjørn will say F#%K instead. 🪓"); };
+    prefCast = castPicker(el("p-cast"));
     el("p-voice").onchange = e => { S().coachVoice = e.target.checked; save(true); if(e.target.checked) [0,1,2].forEach(i=>setTimeout(()=>Juice.note(520*(1+Math.random()*.3), .03, "square", .02), i*70)); };
     el("p-remind").onchange = async e => {
       if(e.target.checked){

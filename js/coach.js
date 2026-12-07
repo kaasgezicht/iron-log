@@ -23,6 +23,21 @@ const Coach = (() => {
      {before}/{after} = check-in scores. */
   const LINES = {
     pip: {
+      hello: {
+        gentle: ["Hi, I'm Pip! I'll train with you. Easy days count too."],
+        steady: ["Hi, I'm Pip! Let's train together. Slow and steady."],
+        up:     ["Hi, I'm Pip! Ready when you are!"],
+      },
+      goalHit: {
+        gentle: ["Goal reached today. Nice and steady."],
+        steady: ["Goal reached! {left} more workout like this and {next} is yours."],
+        up:     ["Goal smashed! {left} more and {next} unlocks!"],
+      },
+      upgrade: {
+        gentle: ["Upgrade unlocked: {next}. Whenever you feel like it."],
+        steady: ["LEVEL UP! {next} unlocked!", "You earned it: {next} is unlocked."],
+        up:     ["LEVEL UP! {next} unlocked! Let's go!"],
+      },
       checkin: {
         gentle: ["Thanks for telling me. We'll keep it easy today.",
                  "Okay. Heavy day. We go slow, and you can stop any time.",
@@ -50,7 +65,7 @@ const Coach = (() => {
       beat: {
         gentle: ["Another set. Nice and steady."],
         steady: ["One more than last time. Sneaky progress.", "Past last time. Nice."],
-        up:     ["Beat last time! Look at that.", "New best for this one. Pip is impressed."],
+        up:     ["Beat last time! Look at that.", "New best for this one. I'm impressed."],
       },
       restEnd: {
         gentle: ["Whenever you're ready. Or call it a day, both are good.", "Ready when you are. No rush."],
@@ -86,7 +101,232 @@ const Coach = (() => {
       },
     },
   };
+  /* Juno: the sharp, calm coach. Dry wit, technique nerd, quietly proud. */
+  LINES.juno = {
+    hello: {
+      gentle: ["Hi, I'm Juno. We'll keep it simple. Showing up is the work."],
+      steady: ["Hi, I'm Juno. Good form, steady progress. Let's work."],
+      up:     ["Hi, I'm Juno. Let's make today count."],
+    },
+    checkin: {
+      gentle: ["Noted. Today we show up. Anything else is extra.", "Thanks for being straight with me. Easy pace today."],
+      steady: ["Okay. Let's get some good reps in.", "Fine baseline. Let's build on it."],
+      up:     ["Good. Let's use it.", "Feeling sharp? Then let's be sharp."],
+    },
+    pick: {
+      gentle: ["Pick the one that feels most doable.", "Whatever you pick, it counts."],
+      steady: ["What's first?", "Pick one. I'll watch your form."],
+      up:     ["Pick something you like. We'll push it a little."],
+    },
+    first: {
+      gentle: ["First set done on a hard day. That's the part most people skip.", "You started. That was the hardest decision today."],
+      steady: ["{what}. Clean start.", "Good first set. Settle in."],
+      up:     ["{what}. That looked easy.", "Strong opener. {what}."],
+    },
+    set: {
+      gentle: ["Another one. Steady.", "Set {n}. Breathe, then decide."],
+      steady: ["Set {n}. Same again?", "Good set. Hips did the work.", "{what}. Consistent."],
+      up:     ["Set {n}. You're moving well today.", "{what}. Crisp."],
+    },
+    beat: {
+      gentle: ["Another one. Steady."],
+      steady: ["More than last time. Quietly better.", "Past last time. That's how it's done."],
+      up:     ["New best for this one. Noted.", "Beat last time. Told you."],
+    },
+    restEnd: {
+      gentle: ["Ready when you are. Or call it. Both are fine.", "No clock today. Go when it feels right."],
+      steady: ["Ten seconds. Set your grip.", "Get set. Brace first."],
+      up:     ["Time. Let's go.", "Up you get."],
+    },
+    wrap: {
+      gentle: ["That was a lot for today. Stopping here is a smart call.", "You've done the work. Want to finish?"],
+      steady: ["Two max sets. Rest longer, or finish strong.", "Max effort twice. Good time to call it."],
+      up:     ["Two max sets. Rest longer, or finish strong.", "Max effort twice. Good time to call it."],
+    },
+    finishLead: {
+      gentle: ["Rough one. You came anyway. That's the whole game."],
+      steady: ["Solid session. Good work."],
+      up:     ["Strong session. That's how it's done."],
+    },
+    finishUp: {
+      gentle: ["Moving helped a little today. Worth remembering."],
+      steady: ["Better than when you started. That's the training working."],
+      up:     ["Even better now. Good."],
+    },
+    finishSame: {
+      gentle: ["Steady. You still showed up."],
+      steady: ["Same as before. The session still counts."],
+      up:     ["Still good. Keep it."],
+    },
+    finishDown: {
+      gentle: ["Not every session fixes the day. This one still counts.", "Thanks for being honest. Rest well."],
+      steady: ["A bit lower. Probably tired. Rest well."],
+      up:     ["A bit lower now. That happens. Rest well."],
+    },
+    goalHit: {
+      gentle: ["Goal reached today. Steady work."],
+      steady: ["Goal reached. {left} more like this and {next} is earned."],
+      up:     ["Goal reached. {left} more, then {next}."],
+    },
+    upgrade: {
+      gentle: ["{next} unlocked. No rush to use it."],
+      steady: ["Earned it. {next} is yours.", "Upgrade: {next}. Same form, more weight."],
+      up:     ["You earned {next}. Let's use it."],
+    },
+  };
+
+  /* Miso: sassy, lazy, acts unimpressed, secretly your biggest fan. */
+  LINES.miso = {
+    hello: {
+      gentle: ["I'm Miso. I nap a lot. You train a bit. We'll get along."],
+      steady: ["I'm Miso. I'll supervise. From the couch."],
+      up:     ["I'm Miso. Impress me. I dare you."],
+    },
+    checkin: {
+      gentle: ["Same energy as me every day. We'll go slow.", "Bad day? Same. One set, then we lie down. Deal."],
+      steady: ["Fine. Let's do some stuff, then snacks.", "Okay. Average day. Average cat. Let's go."],
+      up:     ["Ugh, so energetic. Fine, show me.", "Look at you, all sparkly. Go on then."],
+    },
+    pick: {
+      gentle: ["Pick the easiest one. I would."],
+      steady: ["Pick something. I'll watch. Probably."],
+      up:     ["Pick your favourite. I'm pretending not to care."],
+    },
+    first: {
+      gentle: ["You moved. I respect that deeply.", "One set. On a day like this. I'm secretly proud."],
+      steady: ["{what}. Not bad. For a human.", "First set. I barely napped through it."],
+      up:     ["{what}. Okay, I'm watching now.", "Fine. That was good. Don't let it go to your head."],
+    },
+    set: {
+      gentle: ["Another set. Then maybe a nap?", "Set {n}. Slow is a speed too."],
+      steady: ["Set {n}. You're still going? Impressive.", "{what}. I'll allow it."],
+      up:     ["Okay, show-off. Do another.", "Set {n}. I'm awake now."],
+    },
+    beat: {
+      gentle: ["Another set. Then maybe a nap?"],
+      steady: ["More than last time? Sneaky. I like it."],
+      up:     ["Beat last time. I may purr. Don't tell anyone."],
+    },
+    restEnd: {
+      gentle: ["Rest longer if you want. I always do.", "Go when you're ready. Or don't. Napping is valid."],
+      steady: ["Break's almost over. Tragic.", "Up you get. I'll keep your spot warm."],
+      up:     ["Again! I'm watching!", "Go go go. I'm cheering. Quietly."],
+    },
+    wrap: {
+      gentle: ["That looked heavy. Nap time? I vote nap time.", "You did plenty. Let's curl up."],
+      steady: ["Two max sets. Even I'm tired. Wrap up?", "Max twice. Time to stretch and lie down."],
+      up:     ["Two max sets. Even I'm tired. Wrap up?", "Max twice. Time to stretch and lie down."],
+    },
+    finishLead: {
+      gentle: ["You trained on a bad day. Cats don't do that. Respect."],
+      steady: ["Workout done. Now the important part: snacks."],
+      up:     ["Fine. That was great. I said it once."],
+    },
+    finishUp: {
+      gentle: ["You feel a bit better? Told you moving helps. I mean, I didn't. But still."],
+      steady: ["Better than before. Like after a good nap."],
+      up:     ["Even better. Insufferable. I love it."],
+    },
+    finishSame: {
+      gentle: ["Same as before. Still came. Good human."],
+      steady: ["Same as before. Showing up still counts."],
+      up:     ["Still good. Carry on."],
+    },
+    finishDown: {
+      gentle: ["Some days are meh. Snack, nap, done.", "Thanks for telling me. Blanket and rest."],
+      steady: ["A bit lower. Tired? Nap. Doctor's orders. I'm the doctor."],
+      up:     ["Lower now. Probably tired. Nap recommended."],
+    },
+    goalHit: {
+      gentle: ["Goal reached. Quietly. Like a cat."],
+      steady: ["Goal reached. {left} more and you get {next}. I'll pretend to care."],
+      up:     ["Goal reached! {left} more for {next}. I'm on the edge of my couch."],
+    },
+    upgrade: {
+      gentle: ["{next} unlocked. It'll wait. Things wait."],
+      steady: ["Fine. You can have {next}. I'll watch.", "{next} unlocked. I'm impressed. Don't tell anyone."],
+      up:     ["{next} unlocked! Okay that's actually cool."],
+    },
+  };
+
+  /* Bjørn: loud, masculine, loving. Swears WITH you, never AT you:
+     at the weight, gravity, the day or the hype. Softer on gentle days. */
+  LINES.bjorn = {
+    hello: {
+      gentle: ["I'm Bjørn. Some days the sea is rough. We row anyway, slow and steady."],
+      steady: ["I'm Bjørn! We lift heavy things and we come back. That's the whole saga."],
+      up:     ["I'M BJØRN! Let's lift some heavy fucking things!"],
+    },
+    checkin: {
+      gentle: ["Rough seas today, friend. We row anyway, slow and steady.", "Heavy day. I hear you. We go easy."],
+      steady: ["Good enough to sail. Let's go.", "Right. Grab the bell, friend."],
+      up:     ["FUCK YEAH, a good day! Let's go!", "Strong winds! Let's sail!"],
+    },
+    pick: {
+      gentle: ["Pick any. Every oar stroke counts."],
+      steady: ["Pick your weapon, friend."],
+      up:     ["PICK YOUR WEAPON! Valhalla is watching!"],
+    },
+    first: {
+      gentle: ["THERE it is. Hardest fucking set of the day, done.", "You showed up on a rough day. That's a warrior thing."],
+      steady: ["{what}! Good start, friend.", "First set down. The day is ours."],
+      up:     ["FUCK YEAH! {what}! Odin saw that!", "{what}! Strong as an ox!"],
+    },
+    set: {
+      gentle: ["Another one. Steady oars.", "Set {n}. Breathe, friend."],
+      steady: ["Hell yes. Again!", "Set {n}. Good work.", "{what}. Solid."],
+      up:     ["FUCK YEAH! Set {n}!", "{what}! Valhalla is taking notes!"],
+    },
+    beat: {
+      gentle: ["Another one. Steady oars."],
+      steady: ["More than last time! Gravity is losing.", "Beat last time. Damn right."],
+      up:     ["NEW BEST! The gods are fucking jealous!", "Beat last time! SKÅL!"],
+    },
+    restEnd: {
+      gentle: ["Take your time. The bell isn't going anywhere.", "Ready when you are. Or rest. Both are honourable."],
+      steady: ["Ten seconds. Get your grip, friend.", "Back to the oars!"],
+      up:     ["BACK TO BATTLE!", "Grab that fucking bell!"],
+    },
+    wrap: {
+      gentle: ["That was heavy. A wise warrior rests. Finish up?", "You've fought enough today. Rest, friend."],
+      steady: ["Two max sets! Even warriors rest. Wrap up?", "You gave everything. Time to feast and rest."],
+      up:     ["Two max sets! Even warriors rest. Wrap up?", "You gave everything. Time to feast and rest."],
+    },
+    finishLead: {
+      gentle: ["Heavy fucking day to show up on. And you did. Proud of you."],
+      steady: ["Good work today, friend. SKÅL!"],
+      up:     ["WHAT A FUCKING SESSION! SKÅL!"],
+    },
+    finishUp: {
+      gentle: ["Feeling a bit better. That's the iron doing its work."],
+      steady: ["Better than before! Lifting helps, friend."],
+      up:     ["Even better now! FUCK YEAH!"],
+    },
+    finishSame: {
+      gentle: ["Steady. You still sailed today."],
+      steady: ["Same as before. A warrior still showed up."],
+      up:     ["Still strong. Good."],
+    },
+    finishDown: {
+      gentle: ["Some days the sea wins. You still sailed. Rest well.", "Thanks for being honest, friend. Rest. Eat. Sleep."],
+      steady: ["A bit lower. Tired warriors need rest. Eat well tonight."],
+      up:     ["Lower now? Even Thor gets tired. Rest well."],
+    },
+    goalHit: {
+      gentle: ["Goal reached. Steady oars."],
+      steady: ["GOAL! {left} more like this and {next} is yours!"],
+      up:     ["GOAL FUCKING SMASHED! {left} more for {next}!"],
+    },
+    upgrade: {
+      gentle: ["{next} unlocked. Whenever you're ready, friend."],
+      steady: ["BY ODIN'S BEARD! {next} unlocked!", "Bring the bigger bell: {next}!"],
+      up:     ["BY ODIN'S BEARD! Bring the bigger fucking bell! {next}!"],
+    },
+  };
+  const NAMES = {pip:"Pip", juno:"Juno", miso:"Miso", bjorn:"Bjørn"};
   const MOMENTS = Object.keys(LINES.pip);
+  /* "Viking swears" off: pixel grawlix instead */
+  const censor = t => t.replace(/fuck/gi, w => w[0]==="F" ? "F#%K" : "f#%k");
   const BANNED = /\b(only|just|even|at least)\b|!!!/i;
 
   /* ---------- form tips: reminders, not corrections ----------
@@ -171,7 +411,9 @@ const Coach = (() => {
   function line(moment, md="steady", vars){
     const bank = (LINES[mascot()][moment] || LINES.pip[moment] || {});
     const list = bank[md] || bank.steady || [];
-    return list.length ? fill(pickFrom(list, moment+md), vars) : "";
+    let t = list.length ? fill(pickFrom(list, moment+md), vars) : "";
+    if(state.settings.vikingSwears===false) t = censor(t);
+    return t;
   }
   function newSession(){ used.clear(); }
 
@@ -202,7 +444,7 @@ const Coach = (() => {
   }
 
   /* ---------- speech bubble with a typewriter and voice blips ---------- */
-  const VOICE = {pip: 520};
+  const voiceOf = () => (Pixel.MASCOTS[mascot()] || Pixel.MASCOTS.pip).voice || {f:520, type:"square"};
   function say(bubble, text, md){
     bubble.hidden = false;
     clearInterval(bubble._t);
@@ -210,10 +452,10 @@ const Coach = (() => {
     if(Juice.reduced()){ out.textContent = text; return; }
     let i = 0; out.textContent = "";
     Juice.anim(bubble, [{transform:"scale(.85)", opacity:.4},{transform:"none", opacity:1}], "bouncy");
-    const voice = state.settings.coachVoice!==false, base = VOICE[mascot()] || 520;
+    const voice = state.settings.coachVoice!==false, V = voiceOf();
     bubble._t = setInterval(()=>{
       i += 2; out.textContent = text.slice(0, i);
-      if(voice && i%4===0 && text[i-1]!==" ") Juice.note(base*(1+Math.random()*.3), .028, "square", md==="gentle" ? .012 : .02);
+      if(voice && i%4===0 && text[i-1]!==" ") Juice.note(V.f*(1+Math.random()*.3), .028, V.type, md==="gentle" ? .012 : .02);
       if(i>=text.length){ clearInterval(bubble._t); out.textContent = text; }
     }, 24);
   }
@@ -261,7 +503,10 @@ const Coach = (() => {
 
     function start(){
       const vars = {what: QL.describe(o.entry, ex), n: F.sessSets().length};
-      const first = o.wrap ? line("wrap", md) : line(o.first ? "first" : o.beat ? "beat" : "set", md, vars);
+      const g = o.goalHit;
+      const first = o.wrap ? line("wrap", md)
+        : g ? line("goalHit", md, {left: g.left, next: Goals.nextText(ex.goal, ex)})
+        : line(o.first ? "first" : o.beat ? "beat" : "set", md, vars);
       later(()=>say(bubble, first, md), 120);
       later(shadow, o.startDelay||0);
       const S = o.seconds;
@@ -276,5 +521,6 @@ const Coach = (() => {
     return {el:bubble, start, stop};
   }
 
-  return {MODES, modeOf, mode, line, finish, newSession, needsHelpCard, helpCard, rest, say, LINES, TIPS, BANNED, tipKind};
+  const name = () => NAMES[mascot()];
+  return {NAMES, name, mascot, censor, voiceOf, MODES, modeOf, mode, line, finish, newSession, needsHelpCard, helpCard, rest, say, LINES, TIPS, BANNED, tipKind};
 })();

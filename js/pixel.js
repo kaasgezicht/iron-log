@@ -155,6 +155,211 @@ const Pixel = (() => {
     dims: { upper:4.2, fore:4, thigh:4.2, shin:4, torso:7, shoulderW:4.7, hipW:2.2, armR:1.5, legR:1.7, torsoR:3.6 }
   };
 
+  /* =====================================================
+     THE CAST. Every mascot uses Pip's skeleton and face grid
+     (eyes at rows 10-11, cols 4-5 / 10-11; mouth row 12,
+     cols 7-8; side eye rows 9-10 cols 10-11, mouth row 12
+     col 12), so every face and every exercise works for all.
+     extra(b, at, layer): add-ons drawn "back" (behind the body)
+     or "front" (after the head), with spring lag in at.lag.
+     ===================================================== */
+  const JUNO = {
+    name: "Juno", crop: true, legsCovered: true,
+    pal: {
+      o:"#1B1F27", h:"#2B2340", H:"#463966", b:"#2EC4B6", B:"#1E9488",
+      s:"#E8B48A", S:"#C98B62", e:"#1B1F27", w:"#FFFFFF", c:"#F28C8C", m:"#9C2F3C", t:"#FF8FA0",
+      shirt:"#FF6FA8", shirtD:"#D94F87", shorts:"#3B3561", shortsD:"#2A254A",
+      shoe:"#FFFFFF", shoeD:"#C9D2DC", sole:"#2EC4B6"
+    },
+    head: {
+      normal: [
+        "................",
+        ".....oooooo.....",
+        "...oohhhhhhoo...",
+        "..ohhhhhhhhhho..",
+        ".ohhhhhhhhhhhho.",
+        ".obbbbbbbbbbbbo.",
+        "obBBBBBBBBBBBBbo",
+        "ohhhhhhhhhhhhhho",
+        "ohhshhhsshhhshho",
+        "ohsssssssssssSho",
+        "ohsewesssswееsho".replace(/е/g,"e"),
+        "ohsseesssseesSho",
+        "ohccsssmmsssccho",
+        ".ohSssssssssShо.".replace(/о/g,"o"),
+        "..ohSSssssSSho..",
+        "...oooooooooo..."
+      ],
+      side: [
+        "................",
+        "....oooooo......",
+        "..oohhhhhhoo....",
+        ".ohhhhhhhhhhoo..",
+        ".ohhhhhhhhhhhho.",
+        ".obbbbbbbbbbbbbo",
+        "obBBBBBBBBBBBBBo",
+        "ohhhhhhhhhhhhho.",
+        "ohhhhhhssssssso.",
+        "ohhhhoSssswesso.",
+        "ohhhhoSssseessso",
+        "ohhhhhossssssSo.",
+        "ohhhhhsccsssmso.",
+        ".ohhoSssssssso..",
+        "..oooSSsssSSo...",
+        "....ooooooooo..."
+      ],
+    },
+    dims: { upper:4.1, fore:3.9, thigh:4.2, shin:4, torso:7, shoulderW:4.4, hipW:2.1, armR:1.35, legR:1.55, torsoR:3.3 },
+    voice: {f:640, type:"triangle"},
+    extra(b, at, layer){
+      if(layer!=="back") return;
+      const P = this.pal, L = at.lag, sw = Math.sin(at.t*2.4)*.5;
+      // a high ponytail with a teal scrunchie; it trails behind every movement
+      const p0 = at.view==="side" ? {x:at.hx-6.2, y:at.hy-4.5} : {x:at.hx+5.4, y:at.hy-5};
+      const dir = at.view==="side" ? -1 : 1;
+      const p1 = {x:p0.x + dir*2.2 - L.x*.5 + sw*.3, y:p0.y + 2.6 - L.y*.4};
+      const p2 = {x:p1.x + dir*.9 - L.x*.9 + sw, y:p1.y + 3.2 - L.y*.7};
+      part(b, [{x1:p0.x,y1:p0.y,x2:p1.x,y2:p1.y,r:1.7},{x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y,r:1.25}],
+        (x,y,inf,e)=> e.edge ? P.h : (inf.s===0 && inf.t<.3 ? P.H : P.h), P.o);
+      part(b, [{x1:p0.x,y1:p0.y,r:1.1}], ()=>P.b, P.o, {thin:true});
+    }
+  };
+  const MISO = {
+    name: "Miso",
+    pal: {
+      o:"#1B1F27", h:"#C96A1E", H:"#C96A1E", b:"#F4A64A", B:"#D9822B",
+      s:"#F4A64A", S:"#D9822B", e:"#1B1F27", w:"#FFFFFF", c:"#FFB3B3", m:"#9C2F3C", t:"#FF8FA0",
+      z:"#FFF1DC", n:"#FF8FA0",
+      shirt:"#2EC4B6", shirtD:"#1E9488", shorts:"#2E3646", shortsD:"#1F2531",
+      shoe:"#FFF1DC", shoeD:"#E8D2B0", sole:"#FFB3B3"
+    },
+    head: {
+      normal: [
+        ".oo..........oo.",
+        ".oSo........oSo.",
+        ".oScoooooooocSo.",
+        ".osssshhhhsssso.",
+        "osssshsshsshssso",
+        "osssssssssssssso",
+        "osssssssssssssSo",
+        "osssssssssssssSo",
+        "osssssssssssssSo",
+        "osssssssssssssSo",
+        "ossswesssswessSo",
+        "ossseesnnseessSo",
+        "oeczzzzmmzzzzceo",
+        ".oSzzzzzzzzzzSo.",
+        "..oSSzzzzzzSSo..",
+        "...oooooooooo..."
+      ],
+      side: [
+        ".....oo....oo...",
+        "....oSco..ocSo..",
+        "...oSSSoooSSSo..",
+        "..ossshhhhsssso.",
+        ".osssshsshsssso.",
+        ".ossssssssssssso",
+        "osssssssssssssso",
+        "osssssssssssssso",
+        "oSsssssssssssso.",
+        "oSSssssssswesso.",
+        "oSSssssssseesso.",
+        ".oSsssssssssszno",
+        ".oSssssccszzmzo.",
+        "..oSSssssszzzo..",
+        "...oSSSsszzzo...",
+        "....ooooooooo..."
+      ],
+    },
+    dims: { upper:4.1, fore:3.9, thigh:4.2, shin:4, torso:7, shoulderW:4.6, hipW:2.2, armR:1.6, legR:1.8, torsoR:3.8 },
+    voice: {f:780, type:"triangle"},
+    extra(b, at, layer){
+      if(layer!=="back") return;
+      const P = this.pal, L = at.lag, sw = Math.sin(at.t*2.2)*1.1;
+      // a springy striped tail curling up from the hips
+      const d = at.view==="side" ? -1 : 1, hx = at.hipX, hy = at.hipY;
+      const p0 = {x:hx + d*2.2, y:hy + .3};
+      const p1 = {x:hx + d*5.4 + sw*.4, y:hy - .6};
+      const p2 = {x:hx + d*6.6 + sw - L.x*.8, y:hy - 4.2 - L.y*.6};
+      const p3 = {x:hx + d*5.6 + sw*1.6 - L.x*1.2, y:hy - 7.4 - L.y};
+      part(b, [{x1:p0.x,y1:p0.y,x2:p1.x,y2:p1.y,r:1.25},{x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y,r:1.25},{x1:p2.x,y1:p2.y,x2:p3.x,y2:p3.y,r:1.15}],
+        (x,y,inf,e)=> inf.s===2 && inf.t>.55 ? P.z : ((inf.s + (inf.t>.5?1:0))%2 ? P.h : (e.edge ? P.S : P.s)), P.o);
+    }
+  };
+  const HORN = "#F3E6C8", HORND = "#C9B994";
+  const BJORN = {
+    name: "Bjørn", legsCovered: true,
+    pal: {
+      o:"#1B1F27", h:"#D2691E", H:"#A34E14", b:"#A5AFBA", B:"#6E7885",
+      s:"#F2B896", S:"#D98F6A", e:"#1B1F27", w:"#FFFFFF", c:"#F28C8C", m:"#6E1F2A", t:"#FF8FA0",
+      shirt:"#8B5E3C", shirtD:"#6B4428", shorts:"#3E5C3A", shortsD:"#2C4329",
+      shoe:"#5A3A22", shoeD:"#3E2716", sole:"#2A1A10"
+    },
+    head: {
+      normal: [
+        "......oooo......",
+        "....oobbbboo....",
+        "...obbbbbbbbo...",
+        "..obbbbbbbbbbo..",
+        ".obbbbbbbbbbbbo.",
+        ".oBBwBBBBBBwBBo.",
+        "ohhhhhhhhhhhhhho",
+        "ohhssssssssssHho",
+        "ohsssssssssssSho",
+        "ohseeesssseeesho",
+        "ohsswesssswessho",
+        "ohsseesssseesSho",
+        "ohhhhhhmmhhhhhho",
+        ".ohhhhhhhhhhhHo.",
+        "..ohhhhhhhhhHo..",
+        "....ohhhhhHo...."
+      ],
+      side: [
+        "......oooo......",
+        "....oobbbboo....",
+        "...obbbbbbbbo...",
+        "..obbbbbbbbbbo..",
+        ".obbbbbbbbbbbbo.",
+        ".oBBwBBBBBBwBBBo",
+        "ohhhhhhhhhhhhho.",
+        "ohhhhhsssssssso.",
+        "ohhhhhssseeeeso.",
+        "ohhhhoSssswesso.",
+        "ohhhhoSssseessso",
+        "ohhhhhhssssssSo.",
+        "ohhhhhhhhhhhmho.",
+        ".ohhhhhhhhhhhho.",
+        "..ohhhhhhhhhHo..",
+        "....ohhhhhHo...."
+      ],
+    },
+    dims: { upper:4.2, fore:4, thigh:4.2, shin:4, torso:7, shoulderW:5.3, hipW:2.5, armR:1.75, legR:1.9, torsoR:4.1 },
+    voice: {f:190, type:"sawtooth"},
+    extra(b, at, layer){
+      const P = this.pal, L = at.lag;
+      if(layer==="front"){
+        // horns (historically wrong, he knows)
+        const hornCol = (x,y,inf,e)=> inf.t>.7 && inf.s===1 ? "#FFFFFF" : e.edge ? HORND : HORN;
+        if(at.view==="side"){
+          const a = {x:at.hx-1.5, y:at.hy-4.6}, m = {x:at.hx-3.6, y:at.hy-7.4}, t = {x:at.hx-2.6, y:at.hy-10};
+          part(b, [{x1:a.x,y1:a.y,x2:m.x,y2:m.y,r:1.2},{x1:m.x,y1:m.y,x2:t.x,y2:t.y,r:.7}], hornCol, P.o);
+        } else [-1,1].forEach(d=>{
+          const a = {x:at.hx+d*6.3, y:at.hy-3.2}, m = {x:at.hx+d*8.6, y:at.hy-5.6}, t = {x:at.hx+d*8.2, y:at.hy-9.2};
+          part(b, [{x1:a.x,y1:a.y,x2:m.x,y2:m.y,r:1.2},{x1:m.x,y1:m.y,x2:t.x,y2:t.y,r:.7}], hornCol, P.o);
+        });
+        // beard braid with an iron bead, swinging behind the chin
+        const c0 = at.view==="side" ? {x:at.hx+1.6, y:at.hy+7.2} : {x:at.hx, y:at.hy+8.2};
+        const c1 = {x:c0.x - L.x*.7 + Math.sin(at.t*2)*.3, y:c0.y + 2.4 - L.y*.4};
+        part(b, [{x1:c0.x,y1:c0.y,x2:c1.x,y2:c1.y,r:.85}], (x,y,inf,e)=> e.edge ? P.H : P.h, P.o, {thin:true});
+        part(b, [{x1:c1.x,y1:c1.y+.6,r:.8}], ()=> "#A5AFBA", P.o, {thin:true});
+      }
+    }
+  };
+  const MASCOTS = {pip:PIP, juno:JUNO, miso:MISO, bjorn:BJORN};
+  PIP.voice = {f:520, type:"square"};
+  const cur = () => MASCOTS[(typeof state!=="undefined" && state.settings && state.settings.mascot) || "pip"] || PIP;
+  const noLag = {x:0, y:0};
+
   /* Build the face variants from the base head so they stay aligned. */
   function headRows(m, face){
     const rows = m.head.normal.slice();
@@ -171,7 +376,7 @@ const Pixel = (() => {
     return rows;
   }
   /* just the head, for faces in buttons */
-  function drawHead(canvas, face, m=PIP){
+  function drawHead(canvas, face, m=cur()){
     const b = new Buf(16,16); stamp(b, headRows(m, face), m.pal, 0, 0, false); paint(canvas, b);
   }
   function sideRows(m, face){
@@ -198,17 +403,19 @@ const Pixel = (() => {
     return [ex,ey,hx,hy];
   }
 
-  function drawMascot(b, pose, m=PIP){
+  function drawMascot(b, pose, m=cur()){
     const P = m.pal, D = m.dims, o = P.o;
     const hipX = pose.x, hipY = pose.y;
     const lean = (pose.lean||0)*Math.PI/180;
     const neckX = hipX + Math.sin(lean)*D.torso, neckY = hipY - Math.cos(lean)*D.torso;
     const shY = neckY + 1.6;
     const shLX = neckX - D.shoulderW, shRX = neckX + D.shoulderW;
+    const headAt = {view:"front", hx:neckX + (pose.hx||0), hy:neckY - 5.5 + (pose.hy||0), hipX, hipY, lag:pose.lag||noLag, t:pose.t||0};
     if(pose.bar!=null){ // pull-up bar, behind everything
       part(b, [{x1:-2,y1:pose.bar,x2:b.w+2,y2:pose.bar,r:1}], (x,y,inf,e)=> e.top ? IRONH : e.edge ? IRON : IRONL, o);
     }
 
+    if(m.extra) m.extra(b, headAt, "back");
     // legs
     const legs = [-1,1].map(side=>{
       const hx = hipX + side*D.hipW, a = side<0 ? pose.ll : pose.rl, k = side<0 ? pose.lk : pose.rk;
@@ -222,7 +429,7 @@ const Pixel = (() => {
       part(b, [
         {x1:L.hx,y1:hipY,x2:L.kx,y2:L.ky,r:D.legR},
         {x1:L.kx,y1:L.ky,x2:L.fx,y2:L.fy,r:D.legR-.2}
-      ], (x,y,inf,e)=> inf.s===0 && inf.t<.55 ? (e.edge?P.shortsD:P.shorts) : (e.edge?P.S:P.s), o);
+      ], (x,y,inf,e)=> m.legsCovered || (inf.s===0 && inf.t<.55) ? (e.edge?P.shortsD:P.shorts) : (e.edge?P.S:P.s), o);
     });
     // shoes
     legs.forEach(L=>{
@@ -234,7 +441,7 @@ const Pixel = (() => {
       (x,y,inf,e)=> e.edge?P.shortsD:P.shorts, o);
     // torso
     part(b, [{x1:hipX+Math.sin(lean)*1.2,y1:hipY-1.6,x2:neckX,y2:neckY+1.4,r:D.torsoR}],
-      (x,y,inf,e)=> e.edge?P.shirtD:P.shirt, o);
+      (x,y,inf,e)=> m.crop && inf.t<.2 ? (e.edge?P.S:P.s) : (e.edge?P.shirtD:P.shirt), o);
     // arms (drawn after torso so they overlap it)
     [[-1,shLX,pose.la,pose.le],[1,shRX,pose.ra,pose.re]].forEach(([side,sx,a,eb])=>{
       // fk < 1 foreshortens the forearm (pointing toward the viewer, e.g. mid-curl)
@@ -260,6 +467,7 @@ const Pixel = (() => {
     // head
     const rows = headRows(m, pose.face||"normal");
     stamp(b, rows, P, neckX - 8 + (pose.hx||0), neckY - rows.length + 2.5 + (pose.hy||0), false);
+    if(m.extra) m.extra(b, headAt, "front");
     return {neckX, neckY};
   }
 
@@ -288,19 +496,22 @@ const Pixel = (() => {
   const darkPal = {};
   function farPal(P){ if(!darkPal[P.s]){ const d={}; for(const k in P) d[k] = k==="o"?P.o:shade(P[k],-.16); darkPal[P.s]=d; } return darkPal[P.s]; }
 
-  function drawSide(b, pose, m=PIP){
+  function drawSide(b, pose, m=cur()){
     const P = m.pal, D = m.dims, o = P.o, F = farPal(P);
     const hipX = pose.x, hipY = pose.y, lean = (pose.lean||0)*DEG;
     const tl = D.torso*0.95;
     const neckX = hipX + Math.sin(lean)*tl, neckY = hipY - Math.cos(lean)*tl;
     const shX = neckX - Math.sin(lean)*1.6, shY = neckY + Math.cos(lean)*1.6;
     const nf = pose.nf || {x:hipX+.5, y:hipY+8}, ff = pose.ff || {x:hipX-.8, y:hipY+8};
+    const hcx0 = neckX + Math.sin(lean)*4.6, hcy0 = neckY - Math.cos(lean)*4.6;
+    const headAt = {view:"side", hx:hcx0 + .5 + (pose.hx||0), hy:hcy0 - .4 + (pose.hy||0), hipX, hipY, lag:pose.lag||noLag, t:pose.t||0};
+    if(m.extra) m.extra(b, headAt, "back");
 
     const leg = (foot, C) => {
       const hx = hipX, hy = hipY + .4;
       const [kx,ky,ax,ay] = ik(hx,hy,foot.x,foot.y,D.thigh,D.shin,true);
       part(b, [{x1:hx,y1:hy,x2:kx,y2:ky,r:D.legR+.1},{x1:kx,y1:ky,x2:ax,y2:ay,r:D.legR-.2}],
-        (x,y,inf,e)=> inf.s===0 && inf.t<.55 ? (e.edge?C.shortsD:C.shorts) : (e.edge?C.S:C.s), o);
+        (x,y,inf,e)=> m.legsCovered || (inf.s===0 && inf.t<.55) ? (e.edge?C.shortsD:C.shorts) : (e.edge?C.S:C.s), o);
       // shoe: 0 = pointing forward on the floor, 70 = on the toes (plank), 180 = pointing back (kneeling)
       const sa = (pose.shoeA||0)*DEG, sx = Math.cos(sa), sy = Math.sin(sa);
       part(b, [{x1:ax-.4*sx,y1:ay+.5,x2:ax+2.2*sx,y2:ay+.5+2.2*sy,r:1.35}],
@@ -330,12 +541,13 @@ const Pixel = (() => {
     leg(ff, F);
     if(pose.fa!=null || fh) arm(pose.fa, pose.fe, F, al, fh);
     part(b, [{x1:hipX-.3,y1:hipY-.2,x2:hipX+.6,y2:hipY-.2,r:2.6}], (x,y,inf,e)=> e.edge?P.shortsD:P.shorts, o);
-    part(b, [{x1:hipX+Math.sin(lean)*1.4,y1:hipY-Math.cos(lean)*1.4,x2:neckX,y2:neckY+Math.cos(lean)*1.1,r:3.4}],
-      (x,y,inf,e)=> e.edge?P.shirtD:P.shirt, o);
+    part(b, [{x1:hipX+Math.sin(lean)*1.4,y1:hipY-Math.cos(lean)*1.4,x2:neckX,y2:neckY+Math.cos(lean)*1.1,r:D.torsoR-.2}],
+      (x,y,inf,e)=> m.crop && inf.t<.2 ? (e.edge?P.S:P.s) : (e.edge?P.shirtD:P.shirt), o);
     // the head follows the line of the spine, so a hip hinge reads clearly
     const rows = sideRows(m, pose.face||"normal");
     const hcx = neckX + Math.sin(lean)*4.6, hcy = neckY - Math.cos(lean)*4.6;
     stamp(b, rows, P, hcx - 7.5 + (pose.hx||0), hcy - 8.4 + (pose.hy||0), false);
+    if(m.extra) m.extra(b, headAt, "front");
     // arms + bell pass between the legs in a hike: then the near leg covers them
     const inner = (pose.inner||0) >= .5;
     if(!inner) leg(nf, P);
@@ -595,11 +807,18 @@ const Pixel = (() => {
       const p = samplePose(clip, Math.floor(phase*clip.dur/(1000/ctl.fps))*(1000/ctl.fps)/clip.dur);
       if(ctl.face && (p.face==="normal" || p.face==="happy")) p.face = ctl.face;
       if(blinking && p.face==="normal") p.face = "blink";
+      // secondary motion: a damped spring chases the head, extras trail by the difference
+      const hp = spot(p, "head", ctl.dx), dt = Math.min(.1, (now - (ctl.lt||now))/1000); ctl.lt = now;
+      const sp = ctl.sp || (ctl.sp = {x:hp.x, y:hp.y, vx:0, vy:0});
+      sp.vx += ((hp.x - sp.x)*140 - sp.vx*11)*dt; sp.vy += ((hp.y - sp.y)*140 - sp.vy*11)*dt;
+      sp.x += sp.vx*dt; sp.y += sp.vy*dt;
+      const cl = v => Math.max(-3.5, Math.min(3.5, v));
+      p.lag = {x: cl(hp.x - sp.x), y: cl(hp.y - sp.y)}; p.t = now/1000;
       const b = new Buf(W,H);
       if(p.kb && ctl.kb) p.kb = ctl.kb;
       p.x += ctl.dx;
-      if(p.view==="side"){ if(p.nf) p.nf = {x:p.nf.x+ctl.dx, y:p.nf.y}; if(p.ff) p.ff = {x:p.ff.x+ctl.dx, y:p.ff.y}; drawSide(b, p); }
-      else drawMascot(b, p);
+      if(p.view==="side"){ if(p.nf) p.nf = {x:p.nf.x+ctl.dx, y:p.nf.y}; if(p.ff) p.ff = {x:p.ff.x+ctl.dx, y:p.ff.y}; drawSide(b, p, ctl.m || cur()); }
+      else drawMascot(b, p, ctl.m || cur());
       paint(canvas, b);
     };
     live.add(ctl); kick();
@@ -625,6 +844,8 @@ const Pixel = (() => {
   }
 
   function drawIcon(canvas, ex){ paint(canvas, icon(iconFor(ex), ex.color)); }
+  /* the coach changed: every live mascot that follows the setting draws again */
+  function redrawAll(){ live.forEach(a=>{ if(!a.m){ a.sp = null; a.redraw(); } }); }
 
-  return {Buf, part, stamp, paint, shade, icon, iconFor, drawIcon, drawHead, mascot, drawMascot, drawSide, CLIPS, PIP, pose, side, samplePose};
+  return {MASCOTS, cur, redrawAll, Buf, part, stamp, paint, shade, icon, iconFor, drawIcon, drawHead, mascot, drawMascot, drawSide, CLIPS, PIP, pose, side, samplePose};
 })();

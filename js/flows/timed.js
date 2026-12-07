@@ -62,7 +62,7 @@ Flows.timed = (() => {
 
     function entryView(){
       const prev = F.sessSets().slice(-1)[0] || QL.lastEntry(ex.id);
-      if(kg==null) kg = prev ? prev.weight||0 : (carry ? 24 : 0);
+      if(kg==null) kg = Goals.startKg(ex, prev ? prev.weight||0 : (carry ? 24 : 0));
       if(dist==null) dist = prev ? prev.dist||0 : 0;
       const ms = {L:0, R:0, one:0};
       let side = sides[0], run = null, raf = 0;
@@ -110,9 +110,11 @@ Flows.timed = (() => {
       /* weight + distance */
       if(usesWeight(ex)){
         const kgS = UI.stepper({label: carry && ex.uni ? "Bell (one hand)" : "Weight", unit:"kg", value:kg, step, min:0, max:300, decimals:2,
-          onChange:x=>{ kg = x; F.pip.kb = Math.max(2, Math.min(3.4, 1.8 + x*.045)); F.pip.redraw(); }});
+          onChange:x=>{ kg = x; F.pip.kb = Math.max(2, Math.min(3.4, 1.8 + x*.045)); F.pip.redraw(); paint(); }});
         F.pip.kb = Math.max(2, Math.min(3.4, 1.8 + kg*.045));
         v.appendChild(kgS.el);
+        const back = F.backChip(kg, x => { kgS.set(x); kg = x; F.pip.kb = Math.max(2, Math.min(3.4, 1.8 + x*.045)); F.pip.redraw(); paint(); });
+        if(back) v.appendChild(back);
       }
       if(ex.dist){
         const box = UI.h("div","bw-kg"); box.hidden = !dist;
@@ -157,6 +159,8 @@ Flows.timed = (() => {
           b.setAttribute("aria-checked", b.dataset.s===side);
           b.querySelector(".bw-sn").textContent = fmtTime(Math.floor(now(b.dataset.s)/1000));
         });
+        const live = sd => Math.round(now(sd)/100)/10;
+        F.goal(Object.assign({weight:kg||0}, ex.uni ? {secL:live("L"), secR:live("R")} : {sec:live("one")}));
         const td = Streak.today(), sec = total()/1000 + (run ? (performance.now()-run.t0)/1000 : 0);
         if(td.counted) nudge.hidden = true;
         else {

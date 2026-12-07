@@ -61,10 +61,20 @@ function normalizeSession(x){
     before:x.before!=null?+x.before:null, after:x.after!=null?+x.after:null};
 }
 function normalizeEx(e){
-  return {id:e.id||uid(), name:e.name||"Exercise", type:e.type||"reps",
+  const x = {id:e.id||uid(), name:e.name||"Exercise", type:e.type||"reps",
     weight:!!e.weight, uni:!!e.uni, dist:!!e.dist, bw:!!e.bw,
     color:e.color||"#1F4FD8", img:e.img||null,
     setSec:+e.setSec||45, restSec:+e.restSec||90};
+  // optional: weight step, upgrade goal + history (only set when present, so editing keeps them)
+  if(+e.kgStep > 0) x.kgStep = +e.kgStep;
+  if(e.goal && e.goal.type){
+    const g = e.goal;
+    x.goal = {type:g.type, target:+g.target||1, sets:+g.sets||3, kg:+g.kg||0, next:+g.next||0,
+      nextText:String(g.nextText||""), confirm:+g.confirm===1 ? 1 : 2, hits:Array.isArray(g.hits) ? g.hits.map(String) : []};
+  }
+  if(Array.isArray(e.upgrades)) x.upgrades = e.upgrades.map(u=>({date:u.date, from:+u.from||0, to:+u.to||0, text:String(u.text||"")}));
+  if(e.startKg!=null && isFinite(+e.startKg)) x.startKg = +e.startKg;
+  return x;
 }
 function normalizeEntry(e){
   return {id:e.id||uid(), date:e.date, ex:e.ex, note:e.note||"",
@@ -625,6 +635,7 @@ function openEditor(id){
   $("e-weight").checked = e.weight; $("e-uni").checked = e.uni;
   $("e-dist").checked = e.dist; $("e-bw").checked = e.bw;
   $("e-setsec").value = e.setSec; $("e-restsec").value = e.restSec;
+  $("e-kgstep").value = e.kgStep || "";
   $("e-delete").style.display = editing ? "" : "none";
   paintPreview();
   $("editor").scrollIntoView({behavior:"smooth", block:"start"});
@@ -643,9 +654,10 @@ function saveEx(){
     name, type:$("e-type").value, color:$("e-color").value, img:editImg,
     weight:$("e-weight").checked, uni:$("e-uni").checked, dist:$("e-dist").checked, bw:$("e-bw").checked,
     setSec:Math.max(1,Math.round(num($("e-setsec").value))||45),
-    restSec:Math.max(1,Math.round(num($("e-restsec").value))||90)
+    restSec:Math.max(1,Math.round(num($("e-restsec").value))||90),
+    kgStep: num($("e-kgstep").value) || 0
   };
-  if(editing) Object.assign(editing, normalizeEx(data));
+  if(editing){ Object.assign(editing, normalizeEx(Object.assign({}, editing, data))); if(!data.kgStep) delete editing.kgStep; }
   else state.exercises.push(normalizeEx(data));
   selected = data.id;
   save(true); closeEditor(); renderExList(); renderAll();

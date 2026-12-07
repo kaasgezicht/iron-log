@@ -12,8 +12,9 @@ Flows.weighted = (() => {
     const step = ex.kgStep || (isKB ? 4 : 1);
     const F = UI.flow(ex, body, ctx, isKB ? {hold:"kbHold", work:"kbSwing"} : {hold:"dbHold", work:"dbCurl"});
     const prev = F.sessSets().slice(-1)[0] || QL.lastEntry(ex.id);
+    const fresh = !F.sessSets().length;
     const start = {
-      kg: prev ? prev.weight : (isKB ? 16 : 20),
+      kg: fresh ? Goals.startKg(ex, prev ? prev.weight : (isKB ? 16 : 20)) : prev.weight,
       reps: prev ? (ex.uni ? 0 : totalReps(prev)) : 10,
       repsL: prev ? (prev.repsL || totalReps(prev)) : 10,
       repsR: prev ? (prev.repsR || totalReps(prev)) : 10,
@@ -24,9 +25,11 @@ Flows.weighted = (() => {
     function entryView(){
       const v = UI.h("div","fl-entry");
       kgS = UI.stepper({label:"Weight", unit:"kg", value:start.kg, step, min:0, max:500, decimals:2, big:true,
-        onChange:(x,d)=>{ start.kg = x; F.pip.kb = kbRadius(x); F.pip.redraw();
+        onChange:(x,d)=>{ start.kg = x; F.pip.kb = kbRadius(x); F.pip.redraw(); live();
           Juice.anim(F.cv, [{transform:`translateY(${d>0?3:-2}px) scaleY(${d>0?.96:1.03})`},{transform:"none"}], "bouncy"); same(); }});
       v.appendChild(kgS.el);
+      const back = F.backChip(start.kg, kg => { kgS.set(kg); start.kg = kg; F.pip.kb = kbRadius(kg); F.pip.redraw(); live(); same(); });
+      if(back) v.appendChild(back);
       if(ex.uni){
         const row = UI.h("div","stp-pair");
         repL = UI.stepper({label:"Reps left", value:start.repsL, onChange:x=>{ start.repsL = x; same(); }});
@@ -48,11 +51,13 @@ Flows.weighted = (() => {
         F.log(btn, Object.assign({weight:start.kg, reps: ex.uni ? 0 : start.reps,
           repsL: ex.uni ? start.repsL : 0, repsR: ex.uni ? start.repsR : 0}, more),
           start.kg ? "+"+Math.round(start.kg*reps)+" kg moved" : "+"+reps+" reps", reps,
-          () => { F.swap(entryView()); same(); },
+          () => { F.swap(entryView()); same(); live(); },
           {beat: !!prev && start.kg*reps > (prev.weight||0)*totalReps(prev) && start.kg >= (prev.weight||0)});
       });
       return v;
     }
+    /* the goal bar shows the weight being used; reps count once the set is logged */
+    const live = () => F.goal({weight:start.kg});
     function same(){
       if(!prev || !sameChip) return;
       const differs = ex.uni ? (start.kg!==prev.weight || start.repsL!==prev.repsL || start.repsR!==prev.repsR)
@@ -61,7 +66,7 @@ Flows.weighted = (() => {
       sameChip.hidden = !differs;
       if(differs) Juice.anim(sameChip, [{opacity:0, transform:"scale(.7)"},{opacity:1, transform:"none"}], "bouncy");
     }
-    F.stage.appendChild(entryView()); same();
+    F.stage.appendChild(entryView()); same(); live();
   }
   return {render};
 })();

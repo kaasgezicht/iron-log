@@ -383,14 +383,42 @@ deployable app. Each starts from this plan.
 
 ---
 
-## 8. Open questions (answer before session 0)
+## 8. Decisions (answered)
 
-See the summary in the chat, or the list below:
+1. **Classic mode** stays as a toggle in Settings. It's on by default until
+   quick log can actually save sets (session 1), then the default flips to off.
+   Anyone who changed it keeps their own choice.
+2. **Sound is on by default.** All settings save automatically as they change
+   (`state.settings`, stored in the browser and included in backups).
+3. **A little character does the exercises.** The mascot is **Pip** (headband,
+   blue tee). More cute and funny mascots come later, so the rig must stay
+   swappable: a mascot is a palette + head sprites + body proportions
+   (`Pixel.PIP`). Exercise animations must be **cute first, but
+   anatomically believable**: correct joint order, full range of motion,
+   anticipation and follow-through.
+4. **Weekly goal defaults to 2 days.** It's asked on first launch (the "Hi, I'm
+   Pip!" screen) and can be changed in Settings.
+5. **Phone only for now.** Design for 360–430 px wide, thumb reach, no hover.
+6. **Vibration is subtle:** 5–12 ms taps, at most a soft double pulse
+   (`Juice.haptic`). The old timer alarm buzz was toned down too.
 
-1. Should the **old "Log a set" form** stay on the main page under the +, or
-   be hidden (behind "Classic mode") once quick log works?
-2. **Sound on by default**, or off until you switch it on?
-3. Pixel style: a **little character** that does the exercises, or **objects
-   only** (kettlebells, bars, plates)?
-4. **Weekly goal:** how many sessions per week feels right as a default?
-5. Mainly used on a **phone**, a **desktop**, or both?
+## 9. Progress log
+
+### Session 0 – done
+- Split into `css/app.css`, `css/quicklog.css`, `js/pixel.js`, `js/juice.js`,
+  `js/app.js`, `js/quicklog.js` (no visual change to the classic page).
+- `pixel.js`: pixel buffer, auto-outlined + shaded shape rasteriser, Pip rig
+  (forward kinematics, keyframe clips `idle`, `wave`, `cheer`; faces
+  `normal`, `blink`, `happy`, `effort`, `o`), exercise pictograms.
+  **To animate a new exercise:** add a clip to `Pixel.CLIPS` using pose angles
+  (see the comment above `limb()`). Front view only so far; push-ups and
+  pull-ups need a **side-view rig + profile head** (session 2).
+- `juice.js`: spring easings (`linear()`), 8-bit synth sounds, subtle
+  haptics, pixel confetti, shake, `press()`, `countTo()`, reduced motion.
+- `quicklog.js`: + button, circle-reveal dialog, X / Esc / back gesture
+  (through `history`), picker with last-time hints and ✓ today, spring slide
+  with flying sprite, swipe right to go back, first-run goal picker, Settings
+  sheet (goal, effects, classic mode), weekly pips on the main page.
+- **Hook for flows:** replace `renderFlow(flow, ex, body)` in `quicklog.js`.
+  `flowOf(ex)` returns `weighted`, `bodyweight` or `timed`. Log through the
+  existing `commit(entry)` with `normalizeEntry()`.

@@ -1068,3 +1068,12 @@ In order of priority. Each block is about one build session.
   bar, "WEEK CLEARED!", the coach cheers and says their week line.
 - The session card shows a one-row version of this week. Animations stop
   with "Idle animations" off or reduced motion. Service worker v14.
+- **Animations (round 2):** the grid remembers what you last saw and animates
+  only what is new. Opening the app: rows slide in top to bottom, bars fill
+  in steps, pips and trophies pop. A new training day: the pip drops into its
+  slot with a squash and a puff of dust in its colour, then the bar steps
+  forward with a rising blip per step. Week cleared: 8 charge steps on a
+  rising scale → white flash → gold, trophy pops, confetti, "WEEK CLEARED!",
+  the coach cheers → the chain link to last week snaps shut with a clink →
+  the "weeks in a row" number counts up. While the log dialog is open nothing
+  plays; it all happens once you are back on the main page. Service worker v15.

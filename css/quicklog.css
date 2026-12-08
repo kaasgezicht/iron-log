@@ -80,6 +80,9 @@ html[data-theme="dark"] .wg{--b1:#3D6BEB;--b2:#5B8CFF;--g-edge:#FFE680}
   box-shadow:8px 0 0 rgba(255,255,255,.3);transform:skewX(-20deg);animation:wg-shine 5s steps(24,end) infinite;animation-delay:var(--d,0s)}
 .wg-row:nth-last-child(2){--d:.5s} .wg-row:nth-last-child(3){--d:1s} .wg-row:nth-last-child(4){--d:1.5s} .wg-row:nth-last-child(5){--d:2s}
 .wg-charging .wg-fill{animation-duration:.4s}
+.wg-moving .wg-fill{filter:brightness(1.15)}
+.wg-pending .wg-end{visibility:hidden}
+.wg-pending.linked::before,.wg-pending.linked::after{opacity:0}
 .wg-flash .wg-fill::before{content:"";position:absolute;inset:0;background:#fff;z-index:1;animation:wg-flash .7s steps(5,end) forwards}
 @keyframes wg-roll{to{background-position:16px 0}}
 @keyframes wg-shine{0%{left:-30px}40%,100%{left:110%}}

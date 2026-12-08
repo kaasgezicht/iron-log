@@ -58,17 +58,11 @@ const QL = (() => {
     if(n===g) return "Weekly goal done! "+n+" of "+g;
     return n+" days this week. Bonus!";
   }
-  let cheerT = 0;
-  function renderWeek(){
-    const root = el("ql-week");
-    WeekGrid.render(root);
+  function renderWeek(after){
+    // live = the main page is visible, so new days animate in (after the dialog's close animation)
+    WeekGrid.render(el("ql-week"), {live: !isOpen, wait: after||0, cheer: weekCheer});
     Streak.render(el("ql-streak"));
     Reminders.sync();
-    // the first time this week's goal is reached: one big moment on the main page (never behind the dialog)
-    if(!isOpen && WeekGrid.shouldCelebrate()){
-      clearTimeout(cheerT);
-      cheerT = setTimeout(()=>{ if(!isOpen && WeekGrid.shouldCelebrate()) WeekGrid.celebrate(root, {cheer: weekCheer}); }, 420);
-    }
   }
   function weekCheer(){
     if(heroMascot) heroMascot.play("cheer", {once:true, loops:3});
@@ -155,7 +149,7 @@ const QL = (() => {
     const a = closeAnim = Juice.anim(d, [{clipPath:`circle(${o.R}px at ${o.x}px ${o.y}px)`},{clipPath:`circle(0px at ${o.x}px ${o.y}px)`}], "snappy", {fill:"forwards"});
     a.finished.catch(()=>{}).then(()=>{ if(!isOpen && closeAnim===a){ d.hidden = true; a.cancel(); closeAnim = null; } });
     document.documentElement.style.overflow = "";
-    renderWeek();
+    renderWeek(360);
     el("ql-plus").focus({preventScroll:true});
   }
 

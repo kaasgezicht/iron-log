@@ -51,11 +51,6 @@ const QL = (() => {
     const days = new Set(state.entries.filter(e=>e.date>=start && e.date<=todayISO()).map(e=>e.date));
     return days.size;
   }
-  function pipsHTML(){
-    const n = weekDays(), g = goal(); let h = "";
-    for(let i=0;i<Math.max(g,n);i++) h += '<span class="pip'+(i<n ? (i>=g?" on extra":" on") : "")+'"></span>';
-    return '<span class="pips">'+h+'</span>';
-  }
   function weekText(){
     const n = weekDays(), g = goal();
     if(n===0) return "0 of "+g+" days this week";
@@ -63,10 +58,26 @@ const QL = (() => {
     if(n===g) return "Weekly goal done! "+n+" of "+g;
     return n+" days this week. Bonus!";
   }
+  let cheerT = 0;
   function renderWeek(){
-    el("ql-week").innerHTML = pipsHTML() + "<span>"+weekText()+"</span>";
+    const root = el("ql-week");
+    WeekGrid.render(root);
     Streak.render(el("ql-streak"));
     Reminders.sync();
+    // the first time this week's goal is reached: one big moment on the main page (never behind the dialog)
+    if(!isOpen && WeekGrid.shouldCelebrate()){
+      clearTimeout(cheerT);
+      cheerT = setTimeout(()=>{ if(!isOpen && WeekGrid.shouldCelebrate()) WeekGrid.celebrate(root, {cheer: weekCheer}); }, 420);
+    }
+  }
+  function weekCheer(){
+    if(heroMascot) heroMascot.play("cheer", {once:true, loops:3});
+    const k = Coach.mascot(), L = Chatter.L[k], bub = el("hero-say");
+    if(L && bub){
+      const t = L.ctx.week[1];
+      Coach.say(bub, S().vikingSwears===false ? Coach.censor(t) : t, "steady");
+      clearTimeout(bub._hide); bub._hide = setTimeout(()=>{ bub.hidden = true; }, 5200);
+    }
   }
 
   function bubbleText(){
@@ -399,7 +410,8 @@ const QL = (() => {
     const c = UI.h("div","scard");
     c.appendChild(UI.h("div","sc-title","★ Session done ★"));
     c.appendChild(UI.h("ul","fin-list", summary(s)));
-    c.appendChild(UI.h("div","ql-week sc-week", pipsHTML()+"<span>"+weekText()+"</span>"));
+    const wk = UI.h("div","sc-week"); WeekGrid.mini(wk); c.appendChild(wk);
+    c.appendChild(UI.h("div","sc-weektxt", weekText()));
     const st = Streak.compute();
     if(st.current >= 2){ const sk = UI.h("div","ql-streak"); Streak.render(sk); c.appendChild(sk); }
     // lifetime total: kg if you lift, otherwise reps or time; it only ever grows
@@ -560,6 +572,7 @@ const QL = (() => {
   function applyIdle(){
     const on = Juice.fx().idle && !Juice.reduced();
     el("ql-plus").classList.toggle("breathe", on);
+    el("ql-week").classList.toggle("wg-still", !on);
     if(heroMascot) heroMascot.still = !on;
     if(pickMascot) pickMascot.still = !on;
   }

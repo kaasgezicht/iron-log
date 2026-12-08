@@ -1,6 +1,6 @@
 /* SPORTON service worker: offline support.
    Bump VERSION whenever you change any file so clients pick up the new cache. */
-const VERSION = "sporton-v13";
+const VERSION = "sporton-v14";
 const META = "ironlog-meta";   // reminder state written by the page (js/remind.js); kept across updates (internal name kept from the old "Iron Log" name)
 const ASSETS = [
   "./",
@@ -27,6 +27,7 @@ const ASSETS = [
   "./js/flows/bodyweight.js",
   "./js/flows/timed.js",
   "./js/chatter.js",
+  "./js/weekgrid.js",
   "./js/quicklog.js",
   "./js/home.js"
 ];

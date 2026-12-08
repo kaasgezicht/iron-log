@@ -1047,3 +1047,24 @@ In order of priority. Each block is about one build session.
 - `tests/chatter.test.js`: every coach has every kind of line, no unknown
   placeholders, only Bjørn swears. Service worker v13.
 
+
+### Week grid
+- Answers: weeks as rows of pips, each row doubling as a progress bar for the
+  weekly goal (1 of 2 days = half full); earlier weeks above so a streak is
+  visible; one big celebration the first time a week is cleared, calm after.
+- **`js/weekgrid.js`** replaces the small pips under the + button. One row per
+  week (Mon–Sun), newest at the bottom, from your first workout on; the last
+  5 rows show, "Earlier weeks" opens up to 26. Pips take the colour of that
+  day's main exercise. Days beyond the goal get a gold "bonus" ring with a
+  twinkle. Today is a dashed square, future days faint dots.
+- **The bar:** this week is a blue barber-pole stripe that rolls; a cleared
+  week turns gold with a pixel trophy and a shine that sweeps across now and
+  then (staggered per row); a missed week stays a quiet grey (never red).
+  Gold weeks in a row hang together with chain links. Footer: "N weeks in a
+  row" + the goal.
+- **Celebration (once per week, `settings.weekCleared`)**: only on the main
+  page, after the dialog closes. The bar charges up in pixel steps, flashes
+  white, turns gold, the trophy pops in, gold confetti from the end of the
+  bar, "WEEK CLEARED!", the coach cheers and says their week line.
+- The session card shows a one-row version of this week. Animations stop
+  with "Idle animations" off or reduced motion. Service worker v14.

@@ -49,8 +49,78 @@ html[data-theme="dark"]{
 .pxplus{width:42px;height:42px;shape-rendering:crispEdges}
 
 /* weekly goal pips */
-.ql-week{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--iron);
-  font-family:"Arial Narrow",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.11em;font-weight:700}
+/* ---------- week grid: one row per week, the row is the progress bar ---------- */
+.ql-week{width:100%;max-width:400px}
+.wg{--wg-l:62px;--wg-e:26px;--g1:#FFD23F;--g2:#FFC21A;--g-edge:#B8860B;--b1:#1F4FD8;--b2:#3563E9;
+  --m1:color-mix(in srgb,var(--iron) 22%,var(--field));--m2:color-mix(in srgb,var(--iron) 30%,var(--field));
+  background:var(--paper);border:3px solid var(--px-line);clip-path:var(--notch);box-shadow:inset 0 -4px 0 var(--rule);
+  padding:10px 10px 9px;font-family:ui-monospace,Menlo,monospace;color:var(--ink)}
+html[data-theme="dark"] .wg{--b1:#3D6BEB;--b2:#5B8CFF;--g-edge:#FFE680}
+.wg-head,.wg-row{display:grid;grid-template-columns:var(--wg-l) 1fr var(--wg-e);align-items:center;column-gap:7px}
+.wg-head{margin-bottom:5px}
+.wg-head > div{display:grid;grid-template-columns:repeat(7,1fr);padding:0 2px}
+.wg-head > div span{justify-self:center;font:700 9px/14px ui-monospace,Menlo,monospace;color:var(--iron);width:14px;text-align:center}
+.wg-head > div span.t{background:var(--amp);color:#fff}
+.wg-rows{display:flex;flex-direction:column;gap:8px}
+.wg-row{position:relative}
+.wg-lbl{font:600 10px/1.1 ui-monospace,Menlo,monospace;color:var(--iron);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wg-row.now .wg-lbl{color:var(--amp);font-weight:800;text-transform:uppercase;font-size:9.5px;letter-spacing:.04em}
+.wg-track{position:relative;height:26px;border:2px solid var(--hair);clip-path:var(--notch);
+  background-color:var(--field);background-image:linear-gradient(90deg,transparent calc(100% - 1px),var(--rule) 0);background-size:calc(100% / 7) 100%;
+  box-shadow:inset 0 3px 0 rgba(0,0,0,.06)}
+.wg-row.cur .wg-track{border-color:var(--amp)}
+.wg-row.done .wg-track{border-color:var(--g-edge)}
+.wg-fill{position:absolute;left:0;top:0;bottom:0;overflow:hidden;
+  background:linear-gradient(135deg,var(--f1) 25%,var(--f2) 25% 50%,var(--f1) 50% 75%,var(--f2) 75%) 0 0/16px 16px;
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.32),inset 0 -3px 0 rgba(0,0,0,.18),inset -2px 0 0 rgba(0,0,0,.22)}
+.wg-row.cur .wg-fill{--f1:var(--b1);--f2:var(--b2);animation:wg-roll 1.6s steps(8,end) infinite}
+.wg-row.miss .wg-fill{--f1:var(--m1);--f2:var(--m2);box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset -2px 0 0 rgba(0,0,0,.08)}
+.wg-row.done .wg-fill{--f1:var(--g1);--f2:var(--g2);box-shadow:inset 0 3px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(160,100,0,.3)}
+.wg-row.done .wg-fill::after{content:"";position:absolute;top:0;bottom:0;left:-30px;width:14px;background:rgba(255,255,255,.55);
+  box-shadow:8px 0 0 rgba(255,255,255,.3);transform:skewX(-20deg);animation:wg-shine 5s steps(24,end) infinite;animation-delay:var(--d,0s)}
+.wg-row:nth-last-child(2){--d:.5s} .wg-row:nth-last-child(3){--d:1s} .wg-row:nth-last-child(4){--d:1.5s} .wg-row:nth-last-child(5){--d:2s}
+.wg-charging .wg-fill{animation-duration:.4s}
+.wg-flash .wg-fill::before{content:"";position:absolute;inset:0;background:#fff;z-index:1;animation:wg-flash .7s steps(5,end) forwards}
+@keyframes wg-roll{to{background-position:16px 0}}
+@keyframes wg-shine{0%{left:-30px}40%,100%{left:110%}}
+@keyframes wg-flash{from{opacity:.95}to{opacity:0}}
+/* pips sit on top of the bar, one column per day */
+.wg-pips{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,1fr);align-items:center;justify-items:center;z-index:2}
+.wg-pip{display:block;position:relative}
+.wg-pip.on{width:14px;height:14px;background:var(--c);border:2px solid var(--px-line);
+  box-shadow:inset -2px -2px 0 rgba(0,0,0,.3),inset 2px 2px 0 rgba(255,255,255,.45)}
+.wg-pip.bonus{outline:2px solid #FFF3B0;box-shadow:inset -2px -2px 0 rgba(0,0,0,.3),inset 2px 2px 0 rgba(255,255,255,.45),0 0 0 4px rgba(232,102,26,.55)}
+.wg-pip.bonus::after{content:"";position:absolute;right:-6px;top:-6px;width:2px;height:2px;background:#fff;
+  box-shadow:0 -2px 0 var(--g1),0 2px 0 var(--g1),-2px 0 0 var(--g1),2px 0 0 var(--g1);animation:wg-twinkle 1.8s steps(2,end) infinite}
+@keyframes wg-twinkle{50%{opacity:0}}
+.wg-pip.today{width:14px;height:14px;border:2px dashed var(--px-line);background:rgba(255,255,255,.85);animation:wg-blink 1.6s steps(2,end) infinite}
+html[data-theme="dark"] .wg-pip.today{border-color:#fff;background:rgba(255,255,255,.15)}
+@keyframes wg-blink{50%{transform:scale(.8)}}
+.wg-pip.off{width:4px;height:4px;background:color-mix(in srgb,var(--iron) 35%,transparent)}
+.wg-row.done .wg-pip.off{background:rgba(140,90,0,.4)}
+.wg-pip.future{width:4px;height:4px;background:var(--hair)}
+.wg-end{display:flex;justify-content:center;align-items:center}
+.wg-trophy{width:20px;height:20px}
+.wg-row.now.done .wg-trophy{animation:wg-bob 1.4s steps(2,end) infinite}
+@keyframes wg-bob{50%{transform:translateY(-2px)}}
+.wg-frac{font:600 10px ui-monospace,Menlo,monospace;color:var(--iron);white-space:nowrap}
+.wg-frac b{color:var(--ink);font-size:12px}
+.wg-row.cur .wg-frac b{color:var(--amp)}
+/* the chain: gold weeks in a row hang together */
+.wg-row.linked::before,.wg-row.linked::after{content:"";position:absolute;top:-12px;width:4px;height:12px;z-index:3;
+  border:2px solid var(--g-edge);background:transparent;box-shadow:inset 0 0 0 1px var(--g1)}
+.wg-row.linked::before{left:calc(var(--wg-l) + 14px)}
+.wg-row.linked::after{right:calc(var(--wg-e) + 14px)}
+.wg-more{display:block;width:100%;margin:0 0 8px;padding:4px;background:transparent;border:2px dashed var(--hair);color:var(--iron);
+  font:600 10px ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.08em;border-radius:0}
+.wg-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:9px;padding-top:7px;border-top:2px dashed var(--rule);font-size:11px;color:var(--iron)}
+.wg-foot b{color:var(--ink);font-size:13px}
+.wg-streak{display:flex;align-items:center;gap:6px}
+.wg-streak.hot b{color:#E8661A}
+.wg-streak:has(b)::before{content:"";width:6px;height:8px;border:2px solid var(--g-edge);box-shadow:5px 3px 0 -2px var(--paper),5px 3px 0 0 var(--g-edge);margin-right:5px}
+.wg-still .wg-fill,.wg-still .wg-fill::after,.wg-still .wg-pip,.wg-still .wg-pip::after,.wg-still .wg-trophy{animation:none!important}
+.wg-mini{background:none;border:0;box-shadow:none;clip-path:none;padding:0}
+.sc-weektxt{text-align:center;font:700 11px "Arial Narrow",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.12em;color:var(--iron)}
 .pips{display:flex;gap:5px}
 .pip{width:14px;height:14px;background:var(--hair);clip-path:var(--notch);position:relative}
 .pip.on{background:var(--good)}
@@ -382,7 +452,6 @@ html[data-theme="dark"] .trophy b{color:var(--gold)}
   clip-path:var(--notch);box-shadow:0 6px 0 var(--px-shadow);padding:14px}
 .sc-title{text-align:center;font:700 20px/1 "Arial Narrow",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.16em;color:var(--ink)}
 .scard .fin-list{margin:0}
-.sc-week{justify-content:center}
 .scard .ql-streak{justify-content:center}
 .sc-total{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px;border-top:2px dashed var(--hair);border-bottom:2px dashed var(--hair)}
 .sc-total span{font-size:12px;color:var(--iron);text-transform:uppercase;letter-spacing:.1em}
@@ -529,6 +598,7 @@ html[data-theme="dark"] .mchart{--mc-b:#C97F2E;--mc-a:#5B8CFF}
 
 @media(prefers-reduced-motion:reduce){
   .ql-streak.due .flame{animation:none}
+  .wg-fill,.wg-fill::after,.wg-pip,.wg-pip::after,.wg-trophy{animation:none!important}
   #ql-plus.breathe > .face{animation:none}
   .rest.ready .rest-time{animation:none}
 }

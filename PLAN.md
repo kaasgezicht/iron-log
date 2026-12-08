@@ -1077,3 +1077,24 @@ In order of priority. Each block is about one build session.
   the coach cheers → the chain link to last week snaps shut with a clink →
   the "weeks in a row" number counts up. While the log dialog is open nothing
   plays; it all happens once you are back on the main page. Service worker v15.
+
+### Set log (kettlebell swings)
+- Answers: a grid with the date in the first column and the set number on
+  top, so you see WHEN you did HOW MANY reps at HOW MANY kg. Kettlebell
+  swings only for now; other exercises later.
+- **`js/setlog.js`**, a card on the main page under Progress. Newest workout
+  on top (what you'll beat next is what you did last). Each set is a tile
+  with the reps; the colour deepens with more reps (light = a tired set).
+  The weight sits once next to the date; a set at a different weight gets a
+  small kg tag. ▲ = more than the same set last time (same or more weight),
+  ★ = best set ever (most kg × reps). Right column: total reps + kg moved.
+  Tap a tile: "set 3 · 17 reps × 20 kg = 340 kg · last time 20 × 16 kg · +4 kg
+  · -3 reps". 5 workouts, "Earlier" adds 5 more. More than 5 sets → the grid
+  scrolls sideways with the date column fixed.
+- Design rules used: rows spaced further apart than columns (proximity
+  groups a workout), one row height, no zebra stripes, tabular figures,
+  totals right-aligned, colour encodes one thing (reps); the strongest visual
+  weight on today (blue marker + label) and the best set (gold).
+- Motion: rows step in on opening the app, tiles pop left to right; a new set
+  pops into today's row; beating last time adds a chime and a few sparks.
+  Service worker v16.

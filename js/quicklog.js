@@ -150,6 +150,7 @@ const QL = (() => {
     a.finished.catch(()=>{}).then(()=>{ if(!isOpen && closeAnim===a){ d.hidden = true; a.cancel(); closeAnim = null; } });
     document.documentElement.style.overflow = "";
     renderWeek(360);
+    if(typeof SetLog!=="undefined") setTimeout(SetLog.render, 360);
     el("ql-plus").focus({preventScroll:true});
   }
 
@@ -670,5 +671,5 @@ const QL = (() => {
   }
   init();
 
-  return {open, close, renderWeek, flowOf, lastEntry, describe, FLOW_LABEL, goFinish, weekDays};
+  return {open, close, isOpen: () => isOpen, renderWeek, flowOf, lastEntry, describe, FLOW_LABEL, goFinish, weekDays};
 })();

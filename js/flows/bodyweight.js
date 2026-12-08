@@ -1,7 +1,8 @@
 "use strict";
 /* =======================================================
    FLOW B: bodyweight reps (push ups, pull ups, ab wheel…)
-   A big pad you tap once per rep, right after doing it.
+   A big pad you tap once per rep, right after doing it
+   (hold it, or tap +5, to add five at a time).
    Pip does the rep with you. A ghost shows last time's
    count; matching it gets a little ding. 5 reps = the day
    counts for your streak.
@@ -53,7 +54,7 @@ Flows.bodyweight = (() => {
 
       /* the tap pad */
       const pad = UI.h("button","pxbtn bw-pad",
-        '<span class="face"><span class="bw-count" aria-live="polite"></span><span class="bw-lbl">tap after each rep</span>'+
+        '<span class="face"><span class="bw-count" aria-live="polite"></span><span class="bw-lbl">tap = 1 rep · hold = +5</span>'+
         '<span class="bw-ghost"></span><span class="bw-bar"><i></i></span></span>');
       pad.type = "button"; pad.dataset.noswipe = "1";
       pad.setAttribute("aria-label","Add one rep");
@@ -63,9 +64,10 @@ Flows.bodyweight = (() => {
       /* small controls: -1, like last time, + weight */
       const row = UI.h("div","bw-row");
       const minus = UI.h("button","tag","−1"); minus.type = "button"; minus.setAttribute("aria-label","Remove one rep");
+      const plus5 = UI.h("button","tag","+5"); plus5.type = "button"; plus5.setAttribute("aria-label","Add five reps");
       const fill = UI.h("button","tag same"); fill.type = "button";
       const kgChip = UI.h("button","tag pen"); kgChip.type = "button";
-      row.append(minus, fill, kgChip); v.appendChild(row);
+      row.append(minus, plus5, fill, kgChip); v.appendChild(row);
       let kgS = null;
       const kgBox = UI.h("div","bw-kg"); kgBox.hidden = true; v.appendChild(kgBox);
       const showKgChip = () => { kgChip.textContent = addKg ? "+"+(+addKg.toFixed(2))+" kg ✎" : "+ add weight"; kgChip.classList.toggle("has", !!addKg); };
@@ -117,29 +119,40 @@ Flows.bodyweight = (() => {
         }
       }
 
-      function add(){
-        if(ex.uni) c[c.side]++; else c.n++;
+      function add(k=1){
+        const before = total();
+        if(ex.uni) c[c.side] += k; else c.n += k;
         const t = total();
         Juice.note(392*Math.pow(2, Math.min(t, 24)/24), .05, "square", .035);
-        Juice.haptic("tap");
-        Juice.anim(pad.firstChild, [{transform:"scale(.94)"},{transform:"none"}], "bouncy");
+        if(k>1){ setTimeout(()=>Juice.note(392*Math.pow(2, Math.min(t+4, 28)/24), .06, "square", .035), 70); Juice.haptic("select");
+          const r = pad.getBoundingClientRect(); UI.floater("+"+(k===4 ? 5 : k), r.left + r.width/2, r.top + 24, ex.color); }
+        else Juice.haptic("tap");
+        Juice.anim(pad.firstChild, [{transform:k>1 ? "scale(.9)" : "scale(.94)"},{transform:"none"}], "bouncy");
         F.rep(); show(1);
-        if(ghostN && t===ghostN && !matched){
+        if(ghostN && before<ghostN && t>=ghostN && !matched){
           matched = true;
           setTimeout(()=>{ Juice.sfx("pop"); }, 60);
           const r = pad.getBoundingClientRect();
           UI.floater("matched! ✓", r.left + r.width/2, r.top + 10, ex.color);
-        } else if(ghostN && t===ghostN+1){
+        } else if(ghostN && before<=ghostN && t>ghostN){
           const r = pad.getBoundingClientRect();
           UI.floater("beat it! +1", r.left + r.width/2, r.top - 14, "#FFD23F");
         }
       }
       // pointerdown feels instant; keyboard/assistive "click" still works
-      let viaPointer = false;
-      pad.addEventListener("pointerdown", ev=>{ if(ev.button) return; viaPointer = true; add(); });
+      // hold: the tap already counted 1; after a moment it tops up to +5, then +5 again while held
+      let viaPointer = false, holdT = null, held = 0;
+      const endHold = () => { clearTimeout(holdT); holdT = null; };
+      pad.addEventListener("pointerdown", ev=>{
+        if(ev.button) return; viaPointer = true; add(); held = 0; endHold();
+        const step = () => { if(!pad.isConnected) return endHold(); add(held ? 5 : 4); held++; holdT = setTimeout(step, 420); };
+        holdT = setTimeout(step, 480);
+      });
+      ["pointerup","pointercancel","pointerleave"].forEach(t=>pad.addEventListener(t, endHold));
       pad.addEventListener("click", ev=>{ if(viaPointer){ viaPointer = false; return; } add(); });
       pad.addEventListener("contextmenu", ev=>ev.preventDefault());
 
+      plus5.onclick = () => add(5);
       minus.onclick = () => {
         if(ex.uni){ if(c[c.side]>0) c[c.side]--; } else if(c.n>0) c.n--;
         if(ghostN && total()<ghostN) matched = false;

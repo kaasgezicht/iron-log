@@ -1112,3 +1112,8 @@ In order of priority. Each block is about one build session.
   first hand "▶ START RIGHT HAND". Once there is time to log (and both hands
   are done), the pinned button reads "Log set ✓ · next set" and glows softly.
   Service worker v18.
+- **Bodyweight pad:** tap = 1 rep, hold = +5 (the tap counts 1, after ~0.5 s it
+  tops up to 5, then +5 every 0.4 s while held) and a "+5" chip next to "−1".
+  "Matched" / "beat it" floaters fire when a jump crosses last time's count.
+  (Checked: the rest screen has no weight setting; the next set already
+  starts at the weight just used, so nothing to fix there.) Service worker v19.

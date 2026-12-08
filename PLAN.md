@@ -1099,3 +1099,16 @@ In order of priority. Each block is about one build session.
 - Motion: rows step in on opening the app, tiles pop left to right; a new set
   pops into today's row; beating last time adds a chime and a few sparks.
   Service worker v17.
+
+### Flow fixes: "Log set" always in reach, play / pause for timed sets
+- Found: on farmer walks the "Log set" button sat ~250 px below the screen
+  (under bell, distance, feel and notes), and after stopping the timer the
+  big button said "CONTINUE", which looked like "next set" but restarted the
+  clock. Push ups / pull ups / ab wheel had "Log set" just below the fold too.
+- **All flows:** "Log set ✓" is pinned to the bottom of the screen
+  (`.fl-logbar`, sticky, fades the content behind it).
+- **Timed flow:** the big button is a clear play / pause: "▶ START" →
+  "❚❚ PAUSE" (red) → "▶ RESUME" (calm white, smaller). One-handed: after the
+  first hand "▶ START RIGHT HAND". Once there is time to log (and both hands
+  are done), the pinned button reads "Log set ✓ · next set" and glows softly.
+  Service worker v18.

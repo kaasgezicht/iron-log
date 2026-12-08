@@ -374,6 +374,14 @@ html[data-theme="dark"] .wg-pip.today{border-color:#fff;background:rgba(255,255,
 .tm-main > .face{height:96px;font:700 28px/1 "Arial Narrow",system-ui,sans-serif;letter-spacing:.16em;color:#0B2A1C;transition:none}
 .tm-main.stop{--face:var(--stop)}
 .tm-main.stop > .face{color:#fff}
+.tm-main.resume{--face:var(--field)}
+.tm-main.resume > .face{color:var(--ink);height:72px;font-size:24px}
+/* "Log set" pinned to the bottom of the screen in every flow */
+.fl-logbar{position:sticky;bottom:calc(-28px - env(safe-area-inset-bottom));z-index:6;margin:6px -16px calc(-28px - env(safe-area-inset-bottom));
+  padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--ql-bg) 22px)}
+.fl-logbar .logbtn{margin-top:0;width:100%}
+.logbtn.ready > .face{animation:fl-ready 1.4s steps(2,end) infinite}
+@keyframes fl-ready{50%{filter:brightness(1.18)}}
 .tm-main:active > .face{transform:translateY(var(--d))}
 
 /* ---------- coach ---------- */
@@ -652,6 +660,7 @@ html[data-theme="dark"] .mchart{--mc-b:#C97F2E;--mc-a:#5B8CFF}
 @media(prefers-reduced-motion:reduce){
   .ql-streak.due .flame{animation:none}
   .sl-tile.cheer{animation:none}
+  .logbtn.ready > .face{animation:none}
   .wg-fill,.wg-fill::after,.wg-pip,.wg-pip::after,.wg-trophy{animation:none!important}
   #ql-plus.breathe > .face{animation:none}
   .rest.ready .rest-time{animation:none}

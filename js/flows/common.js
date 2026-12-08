@@ -352,7 +352,9 @@ const UI = (() => {
       v.append(h("div","fl-q","How did it feel?"), feel.el, tags.el);
       const btn = h("button","pxbtn ql-wide primary logbtn",'<span class="face">Log set ✓</span>');
       btn.type = "button"; btn.onclick = () => onLog(btn, {feel:feel.get(), tags:tags.tags(), note:tags.note()});
-      v.appendChild(btn);
+      // pinned to the bottom of the screen: the next step is always in reach, however long the form
+      const bar = h("div","fl-logbar"); bar.appendChild(btn);
+      v.appendChild(bar);
       return btn;
     }
     /* after an unlock the first set starts at the new weight; this chip steps back down, free */

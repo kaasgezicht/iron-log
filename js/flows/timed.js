@@ -65,7 +65,7 @@ Flows.timed = (() => {
       if(kg==null) kg = Goals.startKg(ex, prev ? prev.weight||0 : (carry ? 24 : 0));
       if(dist==null) dist = prev ? prev.dist||0 : 0;
       const ms = {L:0, R:0, one:0};
-      let side = sides[0], run = null, raf = 0;
+      let side = sides[0], run = null, raf = 0, logBtn = null;
       const gentle = F.mode()==="gentle";              // gentle day: no targets, no ghost
       const trySec = !gentle && ex.tryNext && ex.tryNext.sec ? ex.tryNext.sec : 0;
       const gl = trySec ? "try " : "last time ";
@@ -144,13 +144,18 @@ Flows.timed = (() => {
         clock.classList.toggle("running", !!run);
         const other = sides.find(sd=>sd!==side && sd!=="one");
         const face = main.firstChild;
-        if(run){ main.classList.add("stop"); face.textContent = "STOP"; main.setAttribute("aria-label","Stop the timer"); }
-        else {
-          main.classList.remove("stop");
-          const startOther = ex.uni && ms[side]>0 && other && ms[other]===0;
-          const doneCd = countdown && ms[side] >= target();
-          face.textContent = startOther ? "START "+(other==="L"?"LEFT":"RIGHT")+" HAND" : doneCd ? "AGAIN" : ms[side]>0 ? "CONTINUE" : "START";
-          main.setAttribute("aria-label", face.textContent.toLowerCase());
+        // play / pause: running shows PAUSE; paused shows a calmer RESUME so "Log set" reads as the next step
+        const startOther = !run && ex.uni && ms[side]>0 && other && ms[other]===0;
+        const doneCd = !run && countdown && ms[side] >= target();
+        const paused = !run && total()>0 && !startOther && !doneCd;
+        main.classList.toggle("stop", !!run);
+        main.classList.toggle("resume", paused);
+        face.textContent = run ? "❚❚ PAUSE" : startOther ? "▶ START "+(other==="L"?"LEFT":"RIGHT")+" HAND" : doneCd ? "▶ AGAIN" : paused ? "▶ RESUME" : "▶ START";
+        main.setAttribute("aria-label", run ? "Pause the timer" : face.textContent.replace("▶ ","").toLowerCase());
+        if(logBtn){
+          const ready = !run && total()>0 && !startOther;   // one-handed: both hands first
+          logBtn.classList.toggle("ready", ready);
+          logBtn.firstChild.textContent = ready ? "Log set ✓ · next set" : "Log set ✓";
         }
         swap.hidden = !(ex.uni && run);
         less.hidden = more.hidden = reset.hidden = !!run || total()<=0;
@@ -228,7 +233,7 @@ Flows.timed = (() => {
       reset.onclick = () => { ms[side] = 0; passed[side] = false; Juice.sfx("back"); paint(); };
       cdChip.onclick = () => { countdown = !countdown; Juice.sfx("tap"); paint(); };
 
-      F.extras(v, (btn, extra) => {
+      logBtn = F.extras(v, (btn, extra) => {
         stop(true); paint();
         const secs = sd => Math.round(ms[sd]/100)/10;
         if(total()<=0 && !(ex.dist && dist>0)) return F.nope(btn, "Start the timer first");

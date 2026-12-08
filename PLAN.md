@@ -1084,17 +1084,18 @@ In order of priority. Each block is about one build session.
   swings only for now; other exercises later.
 - **`js/setlog.js`**, a card on the main page under Progress. Newest workout
   on top (what you'll beat next is what you did last). Each set is a tile
-  with the reps; the colour deepens with more reps (light = a tired set).
-  The weight sits once next to the date; a set at a different weight gets a
-  small kg tag. ▲ = more than the same set last time (same or more weight),
+  with the reps (big) and the kg (small): the weight can change mid-workout,
+  so it lives on every set. Colour = weight: one shade per bell, deeper =
+  heavier, so a switch to a heavier bell shows at a glance (legend lists the
+  bells you used). ▲ = more than the same set last time (same or more weight),
   ★ = best set ever (most kg × reps). Right column: total reps + kg moved.
   Tap a tile: "set 3 · 17 reps × 20 kg = 340 kg · last time 20 × 16 kg · +4 kg
   · -3 reps". 5 workouts, "Earlier" adds 5 more. More than 5 sets → the grid
   scrolls sideways with the date column fixed.
 - Design rules used: rows spaced further apart than columns (proximity
   groups a workout), one row height, no zebra stripes, tabular figures,
-  totals right-aligned, colour encodes one thing (reps); the strongest visual
+  totals right-aligned, colour encodes one thing (weight); the strongest visual
   weight on today (blue marker + label) and the best set (gold).
 - Motion: rows step in on opening the app, tiles pop left to right; a new set
   pops into today's row; beating last time adds a chime and a few sparks.
-  Service worker v16.
+  Service worker v17.

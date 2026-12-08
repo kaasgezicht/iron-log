@@ -2,16 +2,16 @@
 /* =======================================================
    SET LOG (main page)
    A grid: one row per workout (newest on top), one column
-   per set. Each tile shows the reps; the colour gets deeper
-   with more reps. The weight sits once next to the date
-   (it rarely changes mid-workout; when it does, the tile
-   gets a small tag). ▲ = more than that set last time,
+   per set. Each tile shows reps (big) and kg (small); the
+   weight can change mid-workout, so it lives on every set.
+   Colour = weight: one shade per bell, deeper = heavier,
+   so a switch shows at a glance. ▲ = more than that set last time,
    ★ = best set ever. Right column: total reps + kg moved.
    Only kettlebell swings for now (EX).
    Design notes: rows are spaced further apart than columns
    (proximity groups a workout), no zebra stripes, one row
    height, tabular figures, numbers in the totals column
-   right-aligned, colour encodes one thing only (reps).
+   right-aligned, colour encodes one thing only (weight).
    ======================================================= */
 const SetLog = (() => {
   const EX = "kb";
@@ -65,7 +65,9 @@ const SetLog = (() => {
 
     const rows = all.slice(0, shown);
     const cols = Math.max(3, ...rows.map(w=>w.sets.length));
-    const reps = rows.flatMap(w=>w.sets.map(s=>s.reps)), lo = Math.min(...reps), hi = Math.max(...reps);
+    // colour = weight: every bell you use gets its own shade (light = light bell, deep = heavy)
+    const bells = [...new Set(all.flatMap(w=>w.sets.map(s=>s.kg)))].sort((a,b)=>a-b);
+    const shade = kg => bells.length>1 ? Math.round(26 + bells.indexOf(kg)/(bells.length-1)*74) : 70;
     let best = null; all.forEach(w=>w.sets.forEach(s=>{ if(!best || score(s) > score(best)) best = s; })); // newest first, so ties keep the newest
 
     const wrap = UI.h("div","sl-wrap"+(cols>MAXCOLS ? " scroll" : ""));
@@ -84,15 +86,15 @@ const SetLog = (() => {
       const prev = all[ri+1], L = dateLabel(w.date), today = w.date===todayISO();
       const r = UI.h("div","sl-row"+(today ? " today" : "")); r.setAttribute("role","row"); r.dataset.date = w.date;
       const dc = cell("div","sl-date",
-        '<b>'+L.main+'</b>'+(L.sub ? '<small>'+L.sub+'</small>' : '')+(w.kg ? '<span class="sl-kg">'+kgTxt(w.kg)+'</span>' : ''), "rowheader");
+        '<b>'+L.main+'</b>'+(L.sub ? '<small>'+L.sub+'</small>' : ''), "rowheader");
       r.appendChild(dc);
       for(let i=0;i<cols;i++){
         const s = w.sets[i];
         if(!s){ r.appendChild(cell("span","sl-empty","","cell")); continue; }
-        const t = hi>lo ? (s.reps-lo)/(hi-lo) : 1, mix = Math.round(24 + t*76);
+        const mix = shade(s.kg);
         const up = beats(s, prev && prev.sets[i]), star = s===best;
-        const b = UI.h("button","sl-tile"+(up ? " up" : "")+(star ? " best" : "")+(mix>=62 ? " dark" : "")+(picked===s.id ? " on" : ""),
-          '<b>'+s.reps+'</b>'+(s.kg!==w.kg ? '<small>'+(Math.round(s.kg*10)/10)+'</small>' : ''));
+        const b = UI.h("button","sl-tile"+(up ? " up" : "")+(star ? " best" : "")+(mix>=70 ? " dark" : "")+(picked===s.id ? " on" : ""),
+          '<b>'+s.reps+'</b>'+(s.kg ? '<small>'+(Math.round(s.kg*10)/10)+' kg</small>' : ''));
         b.type = "button"; b.dataset.id = s.id;
         b.style.setProperty("--mix", mix+"%");
         b.setAttribute("aria-label", "Set "+(i+1)+": "+s.reps+" reps"+(s.kg ? " at "+kgTxt(s.kg) : "")+(up ? ", more than last time" : "")+(star ? ", best set ever" : ""));
@@ -108,7 +110,8 @@ const SetLog = (() => {
     if(picked){ const w = rows.find(w=>w.sets.some(s=>s.id===picked)); if(w){ const i = w.sets.findIndex(s=>s.id===picked); detail(box, w, i, all[all.indexOf(w)+1]); } }
 
     const foot = UI.h("div","sl-foot");
-    foot.appendChild(UI.h("span","sl-legend",'<i class="sl-ramp"></i>more reps <span class="sl-up">▲</span> beat last time <span class="sl-star">★</span> best'));
+    const sw = bells.filter(k=>k).slice(-5).map(k=>'<span class="sl-sw"><i style="--mix:'+shade(k)+'%"></i>'+(Math.round(k*10)/10)+'</span>').join('');
+    foot.appendChild(UI.h("span","sl-legend",(sw ? sw+'<span>kg</span>' : '')+'<span class="sl-up">▲</span> beat last time <span class="sl-star">★</span> best'));
     if(all.length > PAGE){
       const more = UI.h("button","linkbtn sl-more", shown < all.length ? "Earlier ("+(all.length-shown)+") ▾" : "Fewer ▴"); more.type = "button";
       more.onclick = () => { shown = shown < all.length ? shown + PAGE : PAGE; Juice.sfx("tap"); render(); };

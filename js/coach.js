@@ -402,53 +402,68 @@ const Coach = (() => {
   const BANNED = /\b(only|just|even|at least)\b|!!!/i;
 
   /* ---------- form tips: reminders, not corrections ----------
-     spot: body part to point at; at: phase of the exercise clip to pause on */
+     Based on the EMG research in js/muscles.js (sources there).
+     spot: body part to point at; at: phase of the exercise clip to pause on;
+     m: muscles the tip is about (shown in the zoomed muscle view);
+     cue: a good first reminder when you pick the exercise */
   const TIPS = {
     kettlebell: [
-      {t:"Brace like someone's about to poke your belly.", spot:"core", at:.5},
-      {t:"It's a hinge, not a squat: hips back, shins nearly vertical.", spot:"hips", at:0},
-      {t:"Snap your hips and squeeze your glutes at the top.", spot:"hips", at:.42},
-      {t:"Arms are ropes. Let your hips do the work.", spot:"shoulders", at:.42},
-      {t:"Hike the bell high between your thighs.", spot:"hips", at:0},
-      {t:"Breathe out sharply at the top.", spot:"head", at:.5},
-      {t:"Let the bell float. Don't lift it with your arms.", spot:"hands", at:.5},
+      {t:"It's a hinge, not a squat: hips back, shins nearly vertical.", spot:"hips", at:0, m:["bicepsFem","semiT","erectors"], cue:true},
+      {t:"Snap your hips and squeeze your glutes at the top. That's where they work hardest.", spot:"hips", at:.42, m:["gluteMax"], cue:true},
+      {t:"Stand tall at the top: a straight line, no leaning back.", spot:"hips", at:.42, m:["erectors","rectusAb"]},
+      {t:"Feel it in your lower back more than your bum? Push your hips further back.", spot:"hips", at:0, m:["erectors","gluteMax"]},
+      {t:"Hike the bell high between your thighs, wrists above your knees.", spot:"hips", at:0, m:["bicepsFem","semiT"]},
+      {t:"Arms are ropes. Your hips throw the bell, your arms only guide it.", spot:"shoulders", at:.42, m:["lats","forearmFlex"], cue:true},
+      {t:"Brace like someone's about to poke your belly, and breathe out sharply at the top.", spot:"core", at:.5, m:["rectusAb","extObl"]},
+      {t:"One hand? Keep your shoulders square: your back works harder on the other side.", spot:"shoulders", at:.5, m:["erectors","extObl"]},
       {t:"Neck neutral, eyes a few metres ahead.", spot:"head", at:.24},
     ],
     pushup: [
-      {t:"One straight line from head to heels.", spot:"core", at:0},
-      {t:"Squeeze your glutes and abs so your hips don't sag.", spot:"hips", at:.5},
-      {t:"Hands under your shoulders.", spot:"hands", at:0},
-      {t:"Elbows about 45°, not flared out.", spot:"shoulders", at:.5},
-      {t:"Chest to the floor, then push the floor away.", spot:"shoulders", at:.5},
+      {t:"One straight line from head to heels.", spot:"core", at:0, m:["rectusAb","extObl"], cue:true},
+      {t:"Squeeze your glutes and abs so your hips don't sag.", spot:"hips", at:.5, m:["rectusAb"]},
+      {t:"Elbows about 45°, not flared out. Kinder to your shoulders.", spot:"shoulders", at:.5, m:["antDelt","pecMajor"], cue:true},
+      {t:"At the top, push a little further and spread your shoulder blades: that wakes up the serratus.", spot:"shoulders", at:0, m:["serratus"]},
+      {t:"Hands a bit closer together works your triceps more.", spot:"hands", at:.5, m:["triceps"]},
+      {t:"Chest to the floor, then push the floor away.", spot:"shoulders", at:.5, m:["pecMajor"]},
     ],
     pullup: [
-      {t:"Start from a dead hang.", spot:"shoulders", at:0},
-      {t:"Pull your shoulders down first.", spot:"shoulders", at:.12},
-      {t:"Chest to the bar.", spot:"core", at:.46},
-      {t:"Lower slowly, all the way down.", spot:"shoulders", at:.72},
-      {t:"No swinging. Keep it controlled.", spot:"hips", at:.3},
+      {t:"Start from a dead hang, arms straight.", spot:"shoulders", at:0, m:["lats"], cue:true},
+      {t:"Pull your shoulder blades down and back first, then bend the arms.", spot:"shoulders", at:.12, m:["midTrap","rhomboids"], cue:true},
+      {t:"Drive your elbows down to your back pockets.", spot:"shoulders", at:.3, m:["lats","teresMajor"]},
+      {t:"Overhand grip uses more of your mid back; palms toward you (chin-up) more biceps.", spot:"hands", at:.46, m:["midTrap","bicepsBrachii"]},
+      {t:"Lower slowly, all the way down. The way down builds strength too.", spot:"shoulders", at:.72, m:["lats","bicepsBrachii","infraspinatus"]},
+      {t:"No swinging: legs together, abs tight.", spot:"hips", at:.3, m:["rectusAb"]},
+      {t:"Squeeze the bar hard. A strong grip makes the whole pull stronger.", spot:"hands", at:.46, m:["forearmFlex","brachiorad"]},
     ],
     abwheel: [
-      {t:"Tuck your tailbone, round your lower back a little.", spot:"hips", at:.5},
-      {t:"Never let your hips sag.", spot:"hips", at:.5},
-      {t:"Only roll as far as you can come back from.", spot:"hands", at:.5},
+      {t:"Tuck your tailbone and round your lower back a little before you roll.", spot:"hips", at:.5, m:["rectusAb"], cue:true},
+      {t:"If your lower back starts to arch, you've gone far enough.", spot:"hips", at:.5, m:["rectusAb","extObl"], cue:true},
+      {t:"Only roll as far as you can come back from.", spot:"hands", at:.5, m:["rectusAb"]},
+      {t:"Pull back with your abs, not by sticking your bum up.", spot:"core", at:.45, m:["rectusAb","extObl","intObl"]},
+      {t:"Arms stay long: push the wheel away, shoulders over your hands at the start.", spot:"shoulders", at:.45, m:["lats","serratus","triceps"]},
+      {t:"From your knees this is already one of the hardest ab exercises measured. No rush.", spot:"core", at:.5, m:["rectusAb","extObl","intObl"]},
       {t:"Breathe out on the way out.", spot:"head", at:.45},
     ],
     farmer: [
-      {t:"Stand tall. Don't lean toward the bell.", spot:"shoulders", at:0},
-      {t:"Brace your sides like a wall.", spot:"core", at:0},
-      {t:"Crush the handle.", spot:"hands", at:0},
-      {t:"Shoulders level.", spot:"shoulders", at:.25},
-      {t:"Short, steady steps.", spot:"feet", at:.25},
+      {t:"Stand tall. Don't lean toward the bell, or away from it.", spot:"shoulders", at:0, m:["extObl","ql"], cue:true},
+      {t:"The side without the bell does the work: keep it tight, like a wall.", spot:"core", at:0, m:["extObl","intObl","ql"], cue:true},
+      {t:"Crush the handle.", spot:"hands", at:0, m:["forearmFlex","forearmExt"]},
+      {t:"Shoulders level: shrug the bell side up a touch so it doesn't drop.", spot:"shoulders", at:.25, m:["upperTrap"]},
+      {t:"Walk, don't stand: walking makes your back muscles work more.", spot:"feet", at:.25, m:["erectors","gluteMed"]},
+      {t:"Same time on both hands, so both sides get the same work.", spot:"hands", at:0, m:["ql","extObl"]},
+      {t:"Short, steady steps. Hips level.", spot:"feet", at:.25, m:["gluteMed"]},
     ],
     squat: [
-      {t:"Feet planted, knees follow your toes.", spot:"knees", at:.5},
-      {t:"Chest up.", spot:"shoulders", at:.5},
-      {t:"Push the floor away to stand up.", spot:"feet", at:.5},
+      {t:"Hold the bell at your chest, elbows pointing down.", spot:"hands", at:0, m:["bicepsBrachii","upperTrap"], cue:true},
+      {t:"Sit down between your heels. Knees follow your toes.", spot:"knees", at:.5, m:["vastusLat","vastusMed","adductors"], cue:true},
+      {t:"Chest up: the bell in front helps you stay upright.", spot:"shoulders", at:.5, m:["erectors","midTrap"]},
+      {t:"Heels stay down, weight over the middle of your feet.", spot:"feet", at:.5, m:["soleus","vastusMed"]},
+      {t:"Go as deep as you can with a flat back. Deeper works your glutes more.", spot:"hips", at:.5, m:["gluteMax","adductors"]},
+      {t:"Push the floor away and squeeze your glutes to stand up.", spot:"feet", at:.5, m:["gluteMax","vastusLat","rectusFem"]},
     ],
     plank: [
-      {t:"One straight line. Squeeze your glutes.", spot:"hips", at:0},
-      {t:"Shoulders over your hands, push the floor away.", spot:"shoulders", at:0},
+      {t:"One straight line. Squeeze your glutes.", spot:"hips", at:0, m:["rectusAb"]},
+      {t:"Shoulders over your hands, push the floor away.", spot:"shoulders", at:0, m:["serratus"]},
       {t:"Breathe slowly, don't hold your breath.", spot:"head", at:0},
     ],
     dumbbell: [
@@ -461,12 +476,20 @@ const Coach = (() => {
       {t:"A sip of water?", spot:"head", at:null},
     ],
   };
+  /* built-in exercises know what they are; your own fall back to their icon */
+  const KIND_TIPS = {kb_swing:"kettlebell", pushup:"pushup", pullup:"pullup", farmer_uni:"farmer", abwheel:"abwheel", goblet_squat:"squat"};
   function tipKind(ex){
+    if(ex && ex.kind && KIND_TIPS[ex.kind]) return KIND_TIPS[ex.kind];
     const k = Pixel.iconFor(ex);
     if(k==="timer") return "plank";
     if(k==="dumbbell" && ex.type==="reps" && ex.bw) return "squat";
     if(k==="dumbbell" && ex.type!=="reps") return usesWeight(ex) ? "farmer" : "plank";
     return TIPS[k] ? k : "rest";
+  }
+  /* one setup reminder when you pick an exercise (before the first set) */
+  function cue(ex){
+    const list = (TIPS[tipKind(ex)]||[]).filter(t=>t.cue);
+    return list.length ? list[Math.floor(Math.random()*list.length)] : null;
   }
 
   /* ---------- picking lines (no repeats within a session) ---------- */
@@ -594,5 +617,5 @@ const Coach = (() => {
   }
 
   const name = () => NAMES[mascot()];
-  return {NAMES, name, mascot, censor, voiceOf, MODES, modeOf, mode, line, finish, newSession, needsHelpCard, helpCard, rest, say, LINES, TIPS, BANNED, tipKind};
+  return {NAMES, name, mascot, censor, voiceOf, MODES, modeOf, mode, line, finish, newSession, needsHelpCard, helpCard, rest, say, LINES, TIPS, BANNED, tipKind, cue};
 })();

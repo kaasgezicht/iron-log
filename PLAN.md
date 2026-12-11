@@ -1145,3 +1145,29 @@ In order of priority. Each block is about one build session.
   with "+ Add goblet squats"; then "your exercises cover all 6 patterns, no
   new ones needed". Goblet squats get the kettlebell icon and a squat
   animation. Service worker v20.
+
+### Progress log: researched muscles, anatomical map, zoom view
+- **No guessing.** The six built-in exercises carry a `kind` (kb_swing,
+  pushup, pullup, farmer_uni, abwheel, goblet_squat) with muscle data from
+  EMG research (sources in `js/muscles.js`, shown in the app). Your own
+  exercises only get a map when you tick their muscles in the exercise
+  editor (tap once = helps, twice = main, plus a movement pattern).
+- **Goblet squats are built in** for everyone. Old saves get kinds by id; an
+  existing "Goblet squats" becomes the built-in one; otherwise it's added once
+  (`settings.gobletAdded`), and stays gone if you delete it.
+- **Anatomical pixel body:** 34 named muscles drawn from polygons in a
+  48 × 100 space (left half mirrored), seams between muscles, six-pack and
+  calf-head lines, deep muscles (internal oblique, rhomboids, quadratus
+  lumborum) shown dotted when picked. Rasterised at any scale.
+- **Balance card:** chips for "Last 14 days" or one exercise (main / helps,
+  the exercise's pattern outlined, the research note and links). Tap the body
+  to zoom.
+- **Zoom view:** six body parts (tabs), bigger pixel view; tap a muscle or the
+  list for its anatomical name, plain name, what it does, which of your
+  exercises train it (main / helps), sets in the last 14 days, a coach tip and
+  the research. The selected muscle blinks.
+- **Coach advice:** rewritten form tips per exercise from the research (glute
+  squeeze at the top of the swing, push-up plus for the serratus, grip and
+  scapula cues for pull-ups, anti-lean for one-arm carries, etc.). Shown
+  during rest, in the zoom view, and as a setup cue when you pick an exercise
+  (before the first set). Service worker v21.

@@ -9,12 +9,31 @@ function defaultExercises(){
     {id:"push", name:"Push ups",          type:"reps", weight:true,  uni:false, dist:false, bw:true,  color:"#0E8F6E", img:null, setSec:45, restSec:90},
     {id:"pull", name:"Pull ups",          type:"reps", weight:true,  uni:false, dist:false, bw:true,  color:"#C2185B", img:null, setSec:45, restSec:120},
     {id:"walk", name:"Farmer walks",      type:"weight_time", weight:true, uni:true,  dist:true, bw:false, color:"#C77A00", img:null, setSec:60, restSec:120},
-    {id:"ab",   name:"Ab wheel",          type:"reps", weight:true,  uni:false, dist:false, bw:true,  color:"#6B3FD4", img:null, setSec:40, restSec:90}
-  ];
+    {id:"ab",   name:"Ab wheel",          type:"reps", weight:true,  uni:false, dist:false, bw:true,  color:"#6B3FD4", img:null, setSec:40, restSec:90},
+    GOBLET()
+  ].map(e=>Object.assign(e, {kind: e.kind || KIND_BY_ID[e.id]}));
+}
+/* built-in exercises carry a "kind": the app knows their muscles from research (js/muscles.js) */
+const KIND_BY_ID = {kb:"kb_swing", push:"pushup", pull:"pullup", walk:"farmer_uni", ab:"abwheel", squat:"goblet_squat"};
+const GOBLET = () => ({id:"squat", name:"Goblet squats", type:"reps", weight:true, uni:false, dist:false, bw:false, color:"#E8661A", img:null, setSec:40, restSec:90, kind:"goblet_squat"});
+/* older saves: give the built-ins their kind, and add goblet squats once (if you delete them, they stay gone) */
+function migrateKinds(done){
+  state.exercises.forEach(e=>{
+    if(e.kind) return;
+    if(KIND_BY_ID[e.id] && e.id!=="squat") e.kind = KIND_BY_ID[e.id];
+    else if(/^goblet squats?$/i.test(e.name.trim())) e.kind = "goblet_squat";
+  });
+  if(!done){
+    if(!state.exercises.some(e=>e.kind==="goblet_squat")){
+      const g = GOBLET(); if(byId(g.id)) g.id = uid();
+      state.exercises.push(normalizeEx(g));
+    }
+    state.settings.gobletAdded = true;
+  }
 }
 const STORE = "ironlog.v2", OLD_STORE = "ironlog.v1"; // storage keys keep the old "Iron Log" name so saved data stays
-let state = {exercises:defaultExercises(), entries:[], sessions:[], settings:{bw:75, usebw:false, theme:null, sound:true, chain:false}};
-let selected = "kb", editing = null, editImg = null, storageOK = true;
+let state = {exercises:defaultExercises(), entries:[], sessions:[], settings:{bw:75, usebw:false, theme:null, sound:true, chain:false, gobletAdded:true}};
+let selected = "kb", editing = null, musclePick = null, editImg = null, storageOK = true;
 
 const byId = id => state.exercises.find(x=>x.id===id);
 const cur = () => byId(selected) || state.exercises[0];
@@ -54,6 +73,7 @@ function apply(d){
   if(Array.isArray(d.entries)) state.entries = d.entries.map(normalizeEntry);
   if(Array.isArray(d.sessions)) state.sessions = d.sessions.map(normalizeSession);
   if(d.settings) Object.assign(state.settings, d.settings);
+  migrateKinds(!!(d.settings && d.settings.gobletAdded));
 }
 /* A session = one workout: mood before/after (1-10, or null when skipped). */
 function normalizeSession(x){
@@ -76,6 +96,13 @@ function normalizeEx(e){
   if(e.startKg!=null && isFinite(+e.startKg)) x.startKg = +e.startKg;
   if(e.tryNext && (+e.tryNext.reps || +e.tryNext.sec)) x.tryNext = +e.tryNext.reps ? {reps:+e.tryNext.reps} : {sec:+e.tryNext.sec};
   if(e.tryNo) x.tryNo = String(e.tryNo);
+  // muscles: a built-in "kind" (researched), or your own pick {muscleId: 2 main | 1 helps} + movement pattern
+  if(e.kind) x.kind = String(e.kind);
+  if(e.muscles && typeof e.muscles==="object"){
+    const m = {}; Object.keys(e.muscles).forEach(k=>{ const v = +e.muscles[k]; if(v===1 || v===2) m[k] = v; });
+    if(Object.keys(m).length) x.muscles = m;
+  }
+  if(e.pattern) x.pattern = String(e.pattern);
   return x;
 }
 function normalizeEntry(e){
@@ -638,6 +665,7 @@ function openEditor(id){
   $("e-dist").checked = e.dist; $("e-bw").checked = e.bw;
   $("e-setsec").value = e.setSec; $("e-restsec").value = e.restSec;
   $("e-kgstep").value = e.kgStep || "";
+  musclePick = Muscles.editor($("e-muscles"), editing);
   $("e-delete").style.display = editing ? "" : "none";
   paintPreview();
   $("editor").scrollIntoView({behavior:"smooth", block:"start"});
@@ -659,7 +687,13 @@ function saveEx(){
     restSec:Math.max(1,Math.round(num($("e-restsec").value))||90),
     kgStep: num($("e-kgstep").value) || 0
   };
-  if(editing){ Object.assign(editing, normalizeEx(Object.assign({}, editing, data))); if(!data.kgStep) delete editing.kgStep; }
+  Object.assign(data, musclePick ? musclePick.get() : {});
+  if(editing){
+    const n = normalizeEx(Object.assign({}, editing, data));
+    Object.assign(editing, n); if(!data.kgStep) delete editing.kgStep;
+    if(!n.muscles) delete editing.muscles;
+    if(!n.pattern) delete editing.pattern;
+  }
   else state.exercises.push(normalizeEx(data));
   selected = data.id;
   save(true); closeEditor(); renderExList(); renderAll();
@@ -718,7 +752,7 @@ function restore(text){
   if(!confirm("Replace everything in this browser with the backup ("+d.entries.length+" sets, "+
       ((d.exercises||[]).length)+" exercises)?")) return;
   const keepTheme = state.settings.theme;
-  state = {exercises:defaultExercises(), entries:[], sessions:[], settings:{bw:75,usebw:false,theme:keepTheme,sound:true,chain:false}};
+  state = {exercises:defaultExercises(), entries:[], sessions:[], settings:{bw:75,usebw:false,theme:keepTheme,sound:true,chain:false,gobletAdded:true}};
   apply(d);
   if(state.exercises.length) selected = state.exercises[0].id;
   save(true); applyTheme(); syncSettingsUI(); renderExList(); renderAll();

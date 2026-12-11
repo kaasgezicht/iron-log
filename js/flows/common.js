@@ -258,6 +258,18 @@ const UI = (() => {
     }
     renderPips();
 
+    // picking the exercise: one setup reminder from the coach before the first set
+    let cueEl = null;
+    if(!sessSets().length && state.settings.coachTips!==false){
+      const c = Coach.cue(ex);
+      if(c){
+        cueEl = h("div","say tip fl-cue", '<span class="say-t"></span>'); cueEl.setAttribute("role","status"); cueEl.hidden = true;
+        wrap.insertBefore(cueEl, goalBox);
+        setTimeout(()=>{ if(cueEl && cueEl.isConnected) Coach.say(cueEl, "💡 "+c.t, mode()); }, 450);
+        cueEl.onclick = () => { Juice.sfx("tap"); const n = Coach.cue(ex); if(n) Coach.say(cueEl, "💡 "+n.t, mode()); };
+      }
+    }
+
     function swap(fresh){
       const old = stage.firstChild;
       if(old){
@@ -283,6 +295,7 @@ const UI = (() => {
     function log(btn, fields, amount, reps, onRest, info={}){
       if(busy) return null;
       busy = true;
+      if(cueEl){ cueEl.remove(); cueEl = null; }
       const s = ctx.ensureSession();
       const md = mode(), prevSet = sessSets().slice(-1)[0];
       const before = Streak.today();

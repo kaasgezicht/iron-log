@@ -80,6 +80,8 @@ const QL = (() => {
     if(md==="gentle") return Coach.line("pick", "gentle");     // no goals or streak talk on a hard day
     if(today) return "Back for more? Love it.";
     if(md==="up" && Math.random()<.5) return Coach.line("pick", "up");
+    const bal = typeof Muscles!=="undefined" ? Muscles.due() : null;
+    if(bal && Math.random()<.6) return "⚖ "+bal.text;
     const st = Streak.compute();
     if(st.status==="due") return "Streak day! "+(Streak.today().gentle ? "Any set" : "5 reps")+" keeps your "+st.current+"-day streak.";
     if(n===0) return "New week, fresh start. Let's go!";
@@ -223,17 +225,20 @@ const QL = (() => {
   function renderPicker(){
     el("ql-bubble").textContent = bubbleText();
     const grid = el("ql-grid"); grid.innerHTML = "";
+    const bal = typeof Muscles!=="undefined" ? Muscles.due() : null;
     state.exercises.forEach(ex=>{
       const last = lastEntry(ex.id), today = setsToday(ex.id);
+      const isDue = bal && bal.ex && bal.ex.id===ex.id && !today;
       const b = document.createElement("button");
       b.className = "pxbtn ql-card"; b.type = "button";
       b.style.setProperty("--c", ex.color);
-      b.setAttribute("aria-label", ex.name + (today ? ", "+today+" sets today" : ""));
+      b.setAttribute("aria-label", ex.name + (today ? ", "+today+" sets today" : "") + (isDue ? ", due for balance" : ""));
       b.innerHTML = '<span class="face"><span class="stripe"></span>'+
         '<canvas class="px" aria-hidden="true"></canvas>'+
         '<span class="nm">'+escapeHTML(ex.name)+'</span>'+
         (last ? '<span class="last">'+escapeHTML(describe(last, ex))+'</span>' : '<span class="last new">New!</span>')+
         (today ? '<span class="done">✓ '+today+'</span>' : '')+
+        (isDue ? '<span class="due" title="'+escapeHTML(bal.text)+'">⚖ due</span>' : '')+
         '</span>';
       Pixel.drawIcon(b.querySelector("canvas"), ex);
       b.onclick = () => pick(ex, b);

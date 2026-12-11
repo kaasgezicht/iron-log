@@ -331,8 +331,9 @@ const UI = (() => {
       v.appendChild(coach.el);
       v.insertAdjacentHTML("beforeend", '<div class="fl-done">Set '+sessSets().length+' ✓ <b>'+escapeHTML(QL.describe(e, ex))+'</b></div>');
       const timer = rest(seconds);
-      if(info.md==="gentle") timer.el.querySelector(".rest-lbl").textContent = "Rest · take all the time you need";
       v.appendChild(timer.el);
+      v.appendChild(Muscles.restPanel(ex));     // what this exercise works, while you catch your breath
+      if(info.md==="gentle") timer.el.querySelector(".rest-lbl").textContent = "Rest · take all the time you need";
       const next = h("button","pxbtn ql-wide primary",'<span class="face">Next set →</span>');
       const other = h("button","pxbtn ql-wide",'<span class="face">Other exercise</span>');
       const done = h("button","pxbtn ql-wide good",'<span class="face">Finish workout ✓</span>');
@@ -340,8 +341,10 @@ const UI = (() => {
       next.onclick = () => { timer.stop(); coach.stop(); Juice.press(next, "select", "select"); pip.play(cfg.hold); onNext(); };
       other.onclick = () => { timer.stop(); coach.stop(); Juice.sfx("select"); ctx.goPicker(); };
       done.onclick = () => { timer.stop(); coach.stop(); Juice.sfx("select"); ctx.goFinish(); };
-      if(info.wrap){ done.classList.add("suggest"); v.append(done, next, other); }
-      else v.append(next, other, done);
+      // "Next set" (or "Finish" when wrapping up) is pinned to the bottom, so the muscle map can sit above it
+      const bar = h("div","fl-logbar");
+      if(info.wrap){ done.classList.add("suggest"); bar.appendChild(done); v.append(bar, next, other); }
+      else { bar.appendChild(next); v.append(bar, other, done); }
       swap(v);
       coach.start();
     }

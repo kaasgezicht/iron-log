@@ -1117,3 +1117,31 @@ In order of priority. Each block is about one build session.
   "Matched" / "beat it" floaters fire when a jump crosses last time's count.
   (Checked: the rest screen has no weight setting; the next set already
   starts at the weight just used, so nothing to fix there.) Service worker v19.
+
+### Muscles & balance
+- Research (coaching guides + shoulder studies): a balanced program covers six
+  movement patterns: push, pull, squat (knee-dominant legs), hinge (hips /
+  back of the legs), core, carry, and pulls at least as much as it pushes
+  (push / pull imbalance is a suspected cause of shoulder trouble; the
+  evidence is mostly descriptive, so the app nudges, it never warns).
+- **`js/muscles.js`**: each exercise maps (by name, then icon) to a pattern
+  and its muscles (main / helps). Defaults: swings = hinge, push ups = push,
+  pull ups = pull, farmer walks = carry, ab wheel = core. Unknown exercises
+  say "I don't know this exercise's muscles yet".
+- **Rest screen:** a pixel body map (front + back) lights up the muscles this
+  exercise works (deep orange = main, light = helps) with the list and the
+  pattern tag; "⚖ Next for balance: Pull ups" when another pattern is due.
+  "Next set" is pinned to the bottom so the map fits above it.
+- **Main page "Balance" card:** body map of the last 14 days (more sets =
+  deeper), the six patterns with "2d ago" / "12d ago" / "not yet" / "no
+  exercise", one suggestion with a "Log …" button: the pattern you have an
+  exercise for but haven't done in 7+ days (longest gap first), else a
+  push / pull check (pulled < 2/3 of pushed sets). Otherwise "Nicely
+  balanced".
+- **Picker:** the due exercise gets a "⚖ due" badge; the coach bubble mentions
+  it now and then.
+- **What to add (never more than one):** the first pattern with no exercise.
+  For the default set that's **goblet squats** (uses the kettlebell you have),
+  with "+ Add goblet squats"; then "your exercises cover all 6 patterns, no
+  new ones needed". Goblet squats get the kettlebell icon and a squat
+  animation. Service worker v20.

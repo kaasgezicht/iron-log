@@ -864,7 +864,7 @@ const Pixel = (() => {
   }
   function iconFor(ex){
     const n = (ex.name||"").toLowerCase();
-    if(/kettle|\bkb\b|swing/.test(n)) return "kettlebell";
+    if(/kettle|\bkb\b|swing|goblet/.test(n)) return "kettlebell";
     if(/push/.test(n)) return "pushup";
     if(/pull|chin/.test(n)) return "pullup";
     if(/farmer|carry|walk/.test(n)) return "farmer";

@@ -279,13 +279,17 @@ const Home = (() => {
     box.appendChild(UI.h("div","h-title","Recent workouts"));
     if(!all.length){ box.appendChild(UI.h("p","h-empty","Nothing here yet. Your workouts show up here.")); return; }
     const list = UI.h("div","h-list");
+    // two workouts on one day: show when each started, so "Today" and "Today" can be told apart
+    const perDay = {}; all.forEach(w => perDay[w.date] = (perDay[w.date]||0)+1);
+    const startOf = w => (w.s && w.s.start) || Math.min(...w.sets.map(e=>e.t||Infinity));
+    const hhmm = t => isFinite(t) ? new Date(t).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}) : "";
     all.slice(0, shown).forEach(w => {
       const d = UI.h("details","h-work");
       const exs = {}; w.sets.forEach(e => (exs[e.ex] = exs[e.ex] || []).push(e));
       const mood = w.s && w.s.before!=null && w.s.after!=null
         ? '<span class="h-mood"><i style="background:'+Mood.COLORS[w.s.before-1]+'">'+w.s.before+'</i>→<i style="background:'+Mood.COLORS[w.s.after-1]+'">'+w.s.after+'</i></span>' : '';
       const dots = Object.keys(exs).map(id => { const ex = byId(id) || {color:"#888"}; return '<span class="dot" style="background:'+ex.color+'"></span>'; }).join("");
-      d.innerHTML = '<summary><span class="h-date">'+escapeHTML(shortDate(w.date))+'</span><span class="h-dots">'+dots+'</span>'+
+      d.innerHTML = '<summary><span class="h-date">'+escapeHTML(shortDate(w.date))+(perDay[w.date]>1 && hhmm(startOf(w)) ? ' <small class="h-time">'+hhmm(startOf(w))+'</small>' : '')+'</span><span class="h-dots">'+dots+'</span>'+
         '<span class="h-n">'+w.sets.length+' set'+(w.sets.length>1?"s":"")+'</span>'+mood+'</summary>';
       const body = UI.h("div","h-sets");
       Object.keys(exs).forEach(id => {

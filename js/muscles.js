@@ -49,20 +49,20 @@ const Muscles = (() => {
     tibialis:     {n:"Tibialis anterior", p:"Front of the shin", z:"legs", does:"Lifts your toes. Walking keeps it busy.", none:"None of your exercises train it, and that's fine: walking does."},
   };
   const ZONES = {
-    chest:{name:"Chest & shoulders", views:{front:[3,10,45,38]}},
-    arms: {name:"Arms",              views:{front:[0,15,15,66], back:[0,15,15,66]}},
-    core: {name:"Core",              views:{front:[10,24,38,56]}},
-    upper:{name:"Upper back",        views:{back:[3,8,45,42]}},
-    lower:{name:"Lower back & glutes", views:{back:[8,28,40,64]}},
-    legs: {name:"Legs",              views:{front:[11,48,37,100], back:[11,48,37,100]}},
+    chest:{name:"Chest & shoulders", views:{front:[6,10,42,35]}},
+    arms: {name:"Arms",              views:{front:[5,15,16,61], back:[5,15,16,61]}},
+    core: {name:"Core",              views:{front:[12,26,36,54]}},
+    upper:{name:"Upper back",        views:{back:[6,9,42,40]}},
+    lower:{name:"Lower back & glutes", views:{back:[11,30,37,60]}},
+    legs: {name:"Legs",              views:{front:[13,48,35,100], back:[13,48,35,100]}},
   };
   const PATTERNS = {
-    push:  {name:"Push",  hint:"chest, shoulders, triceps"},
-    pull:  {name:"Pull",  hint:"back, biceps, rear shoulders"},
-    squat: {name:"Squat", hint:"quads, glutes"},
-    hinge: {name:"Hinge", hint:"glutes, hamstrings, lower back"},
-    core:  {name:"Core",  hint:"abs, obliques"},
-    carry: {name:"Carry", hint:"grip, traps, trunk stability"},
+    push:  {name:"Push",  hint:"chest, shoulders, triceps", why:"Pushing trains your chest, front shoulders and triceps."},
+    pull:  {name:"Pull",  hint:"back, biceps, rear shoulders", why:"Pulling balances all the pushing: a strong back, biceps and rear shoulders keep your shoulders healthy."},
+    squat: {name:"Squat", hint:"quads, glutes", why:"Squats train your quads, which swings and carries barely touch."},
+    hinge: {name:"Hinge", hint:"glutes, hamstrings, lower back", why:"Hinging trains the back of your body: glutes, hamstrings and lower back."},
+    core:  {name:"Core",  hint:"abs, obliques", why:"A strong middle protects your back in everything else."},
+    carry: {name:"Carry", hint:"grip, traps, trunk stability", why:"Carrying builds grip and a trunk that doesn't tip over."},
   };
 
   /* ---------- the six built-in exercises: researched ---------- */
@@ -172,77 +172,97 @@ const Muscles = (() => {
      mirrored to the right. Later polygons sit on top. Rasterised
      at any scale; seams between muscles, a dark silhouette, and
      a few detail lines (six-pack, calf heads).
+     Proportions follow the classic 8-heads figure: chin 13,
+     nipples 25.5, navel 38, crotch 52, knee 73, ankle 93.
+     Shoulders about 2.2 head-heights wide; elbows at the waist,
+     wrists at the crotch, fingertips at mid-thigh.
      ===================================================== */
   const UW = 48, UH = 100, MID = 24;
-  const SKIN = "~";            // neutral: head, hands, knees, feet
+  const SKIN = "~";            // neutral: head, hands, knees, feet, and the body underneath
+  // shared outlines
+  const HEAD  = [[24,1],[21.8,1.5],[20.3,3.2],[19.8,6],[20,9],[20.9,11.4],[22.3,12.9],[24,13.4]];
+  const TORSO = [[24,11.6],[21.6,11.8],[21.3,14],[17,17],[13.4,17.4],[13,23.4],[13.8,25.8],[14.2,28],[14.8,31.4],[15.2,33.6],[15.4,37],
+                 [15.2,40],[14.6,44],[14.3,47.5],[14.5,50.4],[18.4,51.4],[22.6,52.2],[24,52.6]];
+  const LEG   = [[14.5,50.4],[14.6,56],[15,62],[15.8,68],[16.6,71.4],[16.8,74.4],[17.4,76.4],[16.6,79],[16.6,83],[17.4,88],[18.4,92.4],
+                 [21.8,92.4],[22.2,89],[23,84],[23.2,79.4],[22.4,76.4],[22.7,74],[22.8,70],[23,64],[23.4,58],[23.6,52.6],[20,51]];
+  const ARM   = [[14.8,17.2],[12.6,16.8],[11,17.8],[10.2,20],[10.1,23],[10.8,26],[10.2,29],[9.9,33],[9.9,37.6],[9.6,39.6],[8.9,42],[8.6,46],
+                 [8.8,49.6],[11.8,49.6],[12.4,47],[13.2,43],[13.2,40.6],[13,39],[12.4,37.8],[12.9,35.6],[13.3,32],[13.3,28],[13,25.4],[13.4,22.4],[14.2,19.4]];
+  const ELBOW = [[9.9,37.6],[9.6,39.6],[9.8,40.6],[13.2,40.6],[13,39],[12.4,37.8]];
+  const HAND  = [[8.8,49.6],[8.2,52.6],[8.4,56.4],[9.6,59],[11.2,58.6],[12,55.4],[12.2,52.2],[11.8,49.6]];
+  const DELT  = [[14.8,17.2],[12.6,16.8],[11,17.8],[10.2,20],[10.1,23],[10.8,26],[12.2,27.6],[13,25.4],[13.4,22.4],[14.2,19.4]];
   const FRONT = [
-    [SKIN, [[24,.8],[21.6,1.4],[20,3.2],[19.4,6],[19.6,9],[20.6,11.4],[22.2,13],[24,13.6]]],
-    [SKIN, [[21.6,11.6],[21.4,16.6],[24,18],[24,12]]],                                         // neck
-    ["upperTrap", [[21.6,13.4],[21.4,16.6],[17,17.6],[13.4,17.6],[12.8,17.2],[15.4,15.6],[18.8,14.2]]],
-    [SKIN, [[24,51],[21.6,50.6],[19.4,47],[17.4,49.6],[15,47.4],[13.4,45.4],[12.8,49],[13,53.4],[16.4,52.6],[18.8,52],[20.4,55.6],[23.4,57.8],[24,57.8]]], // pelvis
-    ["pecMajor", [[24,18.2],[18,18],[13.8,18.4],[12.2,20.8],[11.2,24.2],[12.6,27.6],[15.4,30],[19,30.8],[22.4,30.4],[24,29.8]]],
-    ["lats", [[11.2,24],[11.4,28],[12,32],[12.8,36],[13.4,36.6],[13.2,34.6],[12.2,31],[12.2,26.6]]],
-    ["serratus", [[12.2,26.6],[12.2,31],[13.2,34.6],[15.2,35.2],[16.2,33.4],[15.6,31.2],[13.8,29.2]]],
-    ["rectusAb", [[24,30.2],[19.6,30.9],[19.2,36],[19.4,42],[19.6,47],[21.6,50.6],[24,51]]],
-    ["extObl", [[19.6,30.9],[15.6,31.2],[16.2,33.4],[15.2,35.2],[13.4,36.6],[13.2,40],[13.4,45.4],[15,47.4],[17.4,49.6],[19.4,47],[19.6,47],[19.4,42],[19.2,36]]],
-    ["antDelt", [[13.8,17.2],[11.4,16.6],[9,17.4],[7.4,19.6],[6.9,22.6],[7.4,26],[9.2,28.6],[10.6,26.4],[11.8,23],[13.2,20]]],
-    ["gluteMed", [[13.4,45.4],[12.6,48],[12.2,52],[13,53.4],[12.8,49]]],
-    ["vastusLat", [[13,53.4],[12.4,58],[12.4,64],[13.2,69],[14.8,73],[16.8,74.4],[17.8,72.6],[16.4,68],[15.8,62],[16.2,56],[18.8,52],[16.4,52.6]]],
-    ["rectusFem", [[18.8,52],[16.2,56],[15.8,62],[16.4,68],[17.8,72.6],[19.4,72.6],[20.4,68],[20.8,62],[20.4,55.6]]],
-    ["adductors", [[23.4,57.8],[20.4,55.6],[20.8,62],[21.6,63.4],[22.4,66],[23,62.6],[23.4,60]]],
-    ["vastusMed", [[20.8,62],[20.4,68],[19.4,72.6],[20.6,74.6],[22.4,73.4],[22.8,70],[22.4,66],[21.6,63.4]]],
-    [SKIN, [[14.8,73],[15.2,77],[16.8,78.4],[20.6,78.4],[22.2,77],[22.6,74.4],[20.6,74.6],[19.4,72.6],[17.8,72.6],[16.8,74.4]]], // knee
-    ["tibialis", [[15.2,77],[14.8,81],[15.4,86],[16.8,91],[18.2,91],[17.8,86],[17.4,81],[16.8,78.4]]],
-    [SKIN, [[16.8,78.4],[17.4,81],[17.8,86],[18.2,91],[19.8,91],[19.8,86],[19.6,81],[20.6,78.4]]], // shin bone
-    ["gastroc", [[20.6,78.4],[22.2,77],[22.6,80],[22.2,84.6],[21.2,87.4],[19.8,86],[19.6,81]]],
-    ["soleus", [[19.8,86],[21.2,87.4],[20.8,91],[19.8,91]]],
-    [SKIN, [[16.8,91],[16,94],[15.2,97.4],[15.8,98.8],[20.4,98.8],[21,96],[20.8,91]]],          // foot
+    [SKIN, TORSO], [SKIN, LEG], [SKIN, ARM], [SKIN, HEAD],
+    [SKIN, [[21.6,11.8],[21.2,16.4],[24,17.2],[24,12]]],                                                  // neck
+    ["upperTrap", [[21.4,13.6],[21.2,16.4],[17,17],[13.4,17.4],[12.6,17.2],[15.6,15.8],[19,14.4]]],
+    ["pecMajor", [[24,17.4],[19,17.4],[14.6,17.8],[13.4,20],[13,23.4],[13.8,25.8],[15.8,28.2],[19,29],[22.4,28.8],[24,28.4]]],
+    ["lats", [[13.8,25.8],[13.4,24.8],[13.6,27.4],[14.2,31],[14.7,33.6],[15.1,33.6],[14.8,31.4],[14.2,28]]],
+    ["serratus", [[13.8,25.8],[14.2,28],[14.8,31.4],[15.2,33.6],[16.6,33],[17.2,31],[16.6,29.4],[15.8,28.2]]],
+    ["rectusAb", [[24,28.6],[19.8,29.2],[19.4,33],[19.4,38],[19.8,43],[20.6,46.6],[22.4,49],[24,49.6]]],
+    ["extObl", [[19.8,29.2],[17.4,29.6],[17.2,31],[16.6,33],[15.2,33.6],[15.4,37],[15.2,40],[15.4,43],[17,46],[19.4,48],[20.6,46.6],[19.8,43],[19.4,38],[19.4,33]]],
+    ["antDelt", DELT],
+    ["gluteMed", [[15.4,43],[14.6,44],[14.3,47.5],[14.5,50.4],[15.6,49.6],[17.4,48],[15.6,45]]],
+    ["vastusLat", [[14.5,50.4],[14.6,56],[15,62],[15.8,68],[16.6,71.4],[18,72.2],[18.4,69.4],[17.9,65],[17.6,60],[17.8,55],[18.6,51.6],[15.6,49.6]]],
+    ["rectusFem", [[18.6,51.6],[17.8,55],[17.6,60],[17.9,65],[18.4,69.4],[19.6,69.8],[20.2,66],[20.4,61],[20.2,55.6],[19.8,52]]],
+    ["adductors", [[19.8,52],[20.2,55.6],[20.4,61],[21.8,63.2],[23.1,62.4],[23.4,58],[23.6,52.6],[22.6,52.2]]],
+    ["vastusMed", [[20.4,61],[20.2,66],[19.6,69.8],[20.2,72.4],[22,72.4],[22.7,70],[22.9,66],[21.8,63.2]]],
+    [SKIN, [[16.6,71.4],[16.8,74.4],[17.4,76.4],[22.4,76.4],[22.7,74],[22.6,72.4],[22,72.4],[20.2,72.4],[19.6,69.8],[18.2,69.4],[18,72.2]]], // knee
+    ["tibialis", [[17.4,76.4],[16.6,79],[16.6,83],[17.4,88],[18.4,92.4],[19.4,92.4],[19,88],[18.8,82],[19,77.6],[18.8,76.4]]],
+    ["gastroc", [[20.4,77],[22.4,76.4],[23.2,79.4],[23,83.4],[22.2,86.6],[20.6,85],[20.6,82]]],
+    ["soleus", [[20.6,85],[22.2,86.6],[22,89.4],[21.8,92.4],[20.6,92.4],[20.6,88]]],
+    [SKIN, [[18.4,92.4],[17.8,95],[17.4,97.6],[18,98.8],[22.8,98.8],[22.8,96.4],[21.8,92.4]]],            // foot
     // arm (palm forward): biceps in front, brachialis and brachioradialis on the outside
-    ["brachialis", [[7.4,25.6],[6.6,29],[6,33],[6,38.4],[7.6,38.6],[7.2,34],[7,30],[7.8,27]]],
-    ["bicepsBrachii", [[7.8,27],[9.2,28.6],[10.4,27.2],[10.3,31],[9.8,35.6],[9.2,38.6],[7.6,38.6],[7.2,34],[7,30]]],
-    [SKIN, [[6,38.4],[5.6,40.6],[6,42],[9.6,42],[9.8,40],[9.2,38.6]]],                         // elbow
-    ["brachiorad", [[5.6,40.6],[4.6,44],[4.2,48],[4.4,52],[5.4,52],[6,47],[7,42],[6,42]]],
-    ["forearmFlex", [[7,42],[6,47],[5.4,52],[4.4,52],[4.4,55.6],[7.4,55.6],[8.8,50],[9.8,45],[9.6,42]]],
-    [SKIN, [[4.4,55.6],[3.4,59],[3.6,62.6],[5.4,64.4],[7.4,63],[8.2,59],[7.4,55.6]]],            // hand
+    ["brachialis", [[10.8,26],[10.2,29],[9.9,33],[9.9,37.6],[11,37.8],[10.9,34],[10.9,30],[11.4,27.4]]],
+    ["bicepsBrachii", [[11.4,27.4],[12.2,27.6],[13,25.4],[13.3,28],[13.3,32],[12.9,35.6],[12.4,37.8],[11,37.8],[10.9,34],[10.9,30]]],
+    [SKIN, ELBOW],
+    ["brachiorad", [[9.6,39.6],[8.9,42],[8.6,46],[8.8,49.6],[9.8,49.6],[9.9,45.6],[10.6,42.4],[11,40.6],[9.8,40.6]]],
+    ["forearmFlex", [[11,40.6],[10.6,42.4],[9.9,45.6],[9.8,49.6],[11.8,49.6],[12.4,47],[13.2,43],[13.2,40.6]]],
+    [SKIN, HAND],
   ];
   const BACK = [
-    [SKIN, [[24,.8],[21.6,1.4],[20,3.2],[19.4,6],[19.6,9],[20.6,11.4],[22.2,13],[24,13.6]]],
-    ["lats", [[11.2,23.6],[11.4,28],[12,32],[12.8,36],[13.4,40],[14,44.4],[17,45.2],[20.4,45.6],[24,46],[24,37],[23,36],[21.6,31],[19.4,26.4],[17.4,27.2],[15.6,28.6],[13.2,29.4],[11.6,27.6]]],
-    ["teresMajor", [[12.2,25.6],[11.6,27.6],[13.2,29.4],[15.6,28.6],[14.4,27.2]]],
-    ["infraspinatus", [[13.6,19.6],[11.8,22],[12.2,25.6],[14.4,27.2],[17.4,27.2],[19.4,26.4],[18.4,22],[16,20.4]]],
-    ["erectors", [[24,33],[21.2,33.6],[20.4,38],[20.4,45.6],[20.8,50.2],[24,51]]],
-    ["midTrap", [[24,21.6],[22.6,21.2],[19,20],[15.6,19.4],[13.6,19.6],[16,20.4],[18.4,22],[19.4,26.4],[21.6,31],[23,36],[24,37.4]]],
-    ["upperTrap", [[24,10.4],[22.2,10.8],[21.6,14],[18,15.4],[13.6,17],[12.8,18],[15.6,19.4],[19,20],[22.6,21.2],[24,21.6]]],
-    ["postDelt", [[13.6,17],[11.4,16.6],[9,17.4],[7.4,19.6],[6.9,22.6],[7.4,26],[9.2,28.6],[10.6,26.2],[11.8,22],[13.6,19.6],[12.8,18]]],
-    ["extObl", [[13.4,40],[13.2,43],[13.4,45.4],[14,44.4]]],
-    ["gluteMed", [[13.4,45.4],[12.6,48],[12.2,52.4],[14.6,51],[17.4,49.4],[20.8,48.4],[20.4,45.6],[17,45.2],[14,44.4]]],
-    ["gluteMax", [[24,51],[20.8,50.2],[20.8,48.4],[17.4,49.4],[14.6,51],[12.2,52.4],[12.4,56],[13.8,59.6],[17,61],[20.6,61.2],[23.4,60.8],[24,58]]],
-    ["bicepsFem", [[12.4,56],[12.6,62],[13.4,67],[14.8,71.4],[16.8,72.6],[17.8,68],[17.8,62],[17,61],[13.8,59.6]]],
-    ["adductors", [[20.6,61.2],[23.4,60.8],[23.2,65],[21.6,63.4]]],
-    ["semiT", [[17,61],[17.8,62],[17.8,68],[16.8,72.6],[19.6,73],[21.8,72],[22.6,68],[23.2,65],[21.6,63.4],[20.6,61.2]]],
-    [SKIN, [[14.8,71.4],[15.2,75.4],[22.2,75.4],[22.6,72],[21.8,72],[19.6,73],[16.8,72.6]]],          // back of the knee
-    ["gastroc", [[15.2,75.4],[14.6,79],[15.2,83],[16.8,86.4],[18.7,85.2],[20.4,87],[22,84],[22.6,79],[22.2,75.4]]],
-    ["soleus", [[15.2,83],[15.6,87],[17.2,90],[20.4,90],[21.4,88],[22,84],[20.4,87],[18.7,85.2],[16.8,86.4]]],
-    [SKIN, [[17.2,90],[17.6,93],[16.8,93],[16.6,97],[17.4,98.8],[21.2,98.8],[21.6,96],[21,93],[20.6,93],[20.4,90]]], // achilles + heel
+    [SKIN, TORSO], [SKIN, LEG], [SKIN, ARM], [SKIN, HEAD],
+    ["lats", [[13,23.4],[13.6,27.4],[14.2,31],[14.8,33.6],[15.2,36.6],[15.2,40],[15.6,42],[18,43],[20.6,43.6],[24,44],[24,35.6],[23,34.4],[21.6,30],[19.6,25.6],[18.2,26.2],[16.8,27.6],[14.6,28],[13.4,26.4]]],
+    ["teresMajor", [[13.6,24.6],[13.4,26.4],[14.6,28],[16.8,27.6],[15.4,26.4]]],
+    ["infraspinatus", [[14.2,19],[13.6,22],[13.6,24.6],[15.4,26.4],[18.2,26.2],[19.6,25.6],[18.6,21.6],[16.2,20]]],
+    ["erectors", [[24,31],[21.6,31.6],[20.8,36],[20.6,42],[20.8,46.6],[24,47.4]]],
+    ["midTrap", [[24,21],[22.4,20.6],[19,19.6],[15.6,18.8],[14.2,19],[16.2,20],[18.6,21.6],[19.6,25.6],[21.6,30],[23,34.4],[24,35.6]]],
+    ["upperTrap", [[24,11],[22.2,11.4],[21.6,14],[18,15.4],[14.4,16.8],[13.2,17.6],[15.6,18.8],[19,19.6],[22.4,20.6],[24,21]]],
+    ["postDelt", DELT],
+    ["extObl", [[15.2,40],[15,42.6],[14.7,44.4],[15.6,42]]],
+    ["gluteMed", [[15.2,40.2],[14.7,44.4],[14.3,47.5],[14.4,50],[16.4,48.6],[18.4,47.2],[20.8,46.6],[20.6,43.6],[18,43],[15.6,42]]],
+    ["gluteMax", [[24,47.4],[20.8,46.6],[18.4,47.2],[16.4,48.6],[14.4,50],[14.5,53],[15.4,56],[17.6,57.4],[20.6,57.6],[23.4,57],[24,55]]],
+    ["bicepsFem", [[14.5,53],[14.8,58],[15.2,63],[15.8,68],[16.6,71.4],[18.4,71.8],[19,67],[18.8,61],[17.6,57.4],[15.4,56]]],
+    ["semiT", [[17.6,57.4],[18.8,61],[19,67],[18.4,71.8],[20.4,72.2],[22.4,71.2],[22.9,66],[23.2,61],[21.6,59.6],[20.6,57.6]]],
+    ["adductors", [[20.6,57.6],[23.4,57],[23.5,58],[23.2,61],[21.6,59.6]]],
+    [SKIN, [[16.6,71.4],[16.8,74.4],[17.4,76],[22.5,76],[22.7,74],[22.6,72],[22.4,71.2],[20.4,72.2],[18.4,71.8]]],   // back of the knee
+    ["gastroc", [[17.4,76],[16.6,79],[16.7,83],[17.8,86],[19.8,84.8],[21.6,86.6],[23,83.4],[23.2,79.4],[22.5,76]]],
+    ["soleus", [[16.7,83],[17.2,87],[18.4,90.4],[21.6,90.4],[22.2,88.6],[23,83.4],[21.6,86.6],[19.8,84.8],[17.8,86]]],
+    [SKIN, [[18.4,90.4],[18.8,92.6],[18.2,93.4],[18.2,97.6],[19,98.8],[22.4,98.8],[22.6,96],[22,92.6],[21.6,90.4]]], // achilles + heel
     // arm from behind: triceps, brachioradialis on the outside, extensors, a strip of flexors on the inside
-    ["triceps", [[7.4,25.6],[9.2,28.6],[10.6,26.2],[10.3,31],[9.8,35.6],[9.2,38.6],[6,38.4],[6,33],[6.6,29]]],
-    [SKIN, [[6,38.4],[5.6,40.6],[6,42],[9.6,42],[9.8,40],[9.2,38.6]]],
-    ["brachiorad", [[5.6,40.6],[4.6,44],[4.4,47],[5.6,46],[6.6,42],[6,42]]],
-    ["forearmExt", [[6.6,42],[5.6,46],[4.4,47],[4.2,50],[4.4,55.6],[6.4,55.6],[7.8,50],[8.2,45],[8.2,42]]],
-    ["forearmFlex", [[8.2,42],[8.2,45],[7.8,50],[6.4,55.6],[7.4,55.6],[8.8,50],[9.8,45],[9.6,42]]],
-    [SKIN, [[4.4,55.6],[3.4,59],[3.6,62.6],[5.4,64.4],[7.4,63],[8.2,59],[7.4,55.6]]],
+    ["triceps", [[10.8,26],[12.2,27.6],[13,25.4],[13.3,28],[13.3,32],[12.9,35.6],[12.4,37.8],[9.9,37.6],[9.9,33],[10.2,29]]],
+    [SKIN, ELBOW],
+    ["brachiorad", [[9.6,39.6],[8.9,42],[8.7,44.6],[9.8,43.8],[10.6,40.6],[9.8,40.6]]],
+    ["forearmExt", [[10.6,40.6],[9.8,43.8],[8.7,44.6],[8.6,46],[8.8,49.6],[10.8,49.6],[11.8,46],[12.2,42.6],[12,40.6]]],
+    ["forearmFlex", [[12,40.6],[12.2,42.6],[11.8,46],[10.8,49.6],[11.8,49.6],[12.4,47],[13.2,43],[13.2,40.6]]],
+    [SKIN, HAND],
   ];
   /* deep muscles: not drawn, but shown dithered through the muscle on top when you pick them */
   const DEEP = {
-    front:[["intObl", [[19.4,36],[14,37],[13.6,44],[15.4,47.4],[18.4,49],[19.6,46]]]],
-    back: [["rhomboids", [[23.2,20.6],[18.4,21.8],[17.6,26.8],[22.8,29.4]]], ["ql", [[17.2,41],[16.4,47.6],[19.8,49.4],[20.8,42.4]]]],
+    front:[["intObl", [[19.4,34.4],[15.6,35.6],[15.4,42],[17.4,46],[19.6,46]]]],
+    back: [["rhomboids", [[23.4,20],[19.2,21.4],[18.6,26.4],[23,28.4]]], ["ql", [[17.8,38.6],[17,44.6],[20.2,46],[21.2,39.4]]]],
   };
   /* detail lines inside a muscle (unit coords, left half) */
   const DECO = {
-    front:[["rectusAb",[[19.4,35.4],[24,35.2]]], ["rectusAb",[[19.4,39.8],[24,39.6]]], ["rectusAb",[[19.5,44.2],[24,44]]],
-           ["pecMajor",[[15,22],[20.6,27.2]]]],
-    back: [["gastroc",[[18.7,76.4],[18.7,85]]], ["infraspinatus",[[14.6,21.8],[18.2,23.4]]]],
+    front:[["rectusAb",[[19.4,33.4],[24,33.2]]], ["rectusAb",[[19.4,37.6],[24,37.4]]], ["rectusAb",[[19.6,42.2],[24,42]]]],
+    back: [["gastroc",[[19.8,77],[19.8,84.6]]]],
   };
+  /* arms: widen outward from the inner edge (upper arm ~5 units, forearm ~5 at its widest; shoulders stay ~2.3 heads) */
+  const ARM_IDS = ["antDelt","postDelt","bicepsBrachii","brachialis","brachiorad","forearmFlex","forearmExt","triceps"];
+  const lerp = (y, a, b, ka, kb) => ka + (kb-ka)*Math.min(1, Math.max(0, (y-a)/(b-a)));
+  const armK = y => y<24 ? lerp(y, 19, 24, 1.25, 1.5) : y<41 ? lerp(y, 34, 41, 1.5, 1.25) : 1.25;
+  const widen = pts => pts.map(([x,y]) => [x<13.4 ? 13.4-(13.4-x)*armK(y) : x, y]);
+  [FRONT, BACK].forEach(L=>L.forEach(p=>{
+    if(ARM_IDS.includes(p[0]) || p[1]===ARM || p[1]===ELBOW || p[1]===HAND) p[1] = widen(p[1]);
+  }));
   const SHAPES = {front:FRONT, back:BACK};
   // bounding boxes for speed
   [FRONT, BACK, DEEP.front, DEEP.back].forEach(L=>L.forEach(p=>{
@@ -326,7 +346,7 @@ const Muscles = (() => {
   }
 
   /* ---------- body map widget ---------- */
-  const OVER = [0, 0, UW, UH];
+  const OVER = [6, 0, UW-6, UH];     // the figure is 2.2 heads wide: crop the empty sides
   function bodyHTML(cls){
     return '<div class="mm-body '+(cls||"")+'"><figure><canvas class="px mm-c" data-side="front"></canvas><figcaption>Front</figcaption></figure>'+
       '<figure><canvas class="px mm-c" data-side="back"></canvas><figcaption>Back</figcaption></figure></div>';
@@ -348,7 +368,7 @@ const Muscles = (() => {
     if(best) return best;
     // skin: head and neck → chest; hands → arms; feet → legs
     const uy = r.crop[1] + (py+.5)/r.h*(r.crop[3]-r.crop[1]);
-    return uy < 20 ? (r.view==="back" ? "upperTrap" : "pecMajor") : uy > 54 && uy < 66 && (px/r.w < .25 || px/r.w > .75) ? "forearmFlex" : uy > 70 ? "gastroc" : null;
+    return uy < 20 ? (r.view==="back" ? "upperTrap" : "pecMajor") : uy > 49 && uy < 60 && (px/r.w < .22 || px/r.w > .78) ? "forearmFlex" : uy > 70 ? "gastroc" : null;
   }
   /* tap anywhere on a body map to zoom: ctx() gives the colouring and labels at tap time */
   function tappable(root, ctx){
@@ -487,8 +507,16 @@ const Muscles = (() => {
     return box;
   }
 
-  /* ---------- main page card ---------- */
+  /* ---------- main page card ----------
+     Left: the body. Right: one row per exercise (its movement pattern and when you
+     last did it), so every exercise fits next to the figure. Tap a row to see what
+     that exercise works; tap the body to zoom. Below: what to do next. */
   let cardEx = null;     // null = the last 14 days; else an exercise id
+  const agoText = n => n==null ? "not yet" : n===0 ? "today" : n===1 ? "yesterday" : n+"d ago";
+  function lastDone(id){
+    let last = null; state.entries.forEach(e=>{ if(e.ex===id && (!last || e.date>last)) last = e.date; });
+    return last ? dnum(todayISO()) - dnum(last) : null;
+  }
   function renderCard(){
     const box = document.getElementById("h-balance"); if(!box) return;
     const st = stats();
@@ -496,44 +524,45 @@ const Muscles = (() => {
     box.appendChild(UI.h("div","h-title","Balance"));
     const withData = state.exercises.filter(e=>profile(e));
     if(cardEx && !withData.some(e=>e.id===cardEx)) cardEx = null;
-    // chips: the 14-day view, or one exercise
-    const chips = UI.h("div","bal-chips"); chips.setAttribute("role","tablist"); chips.setAttribute("aria-label","Show muscles for");
-    [{id:null, name:"Last 14 days"}].concat(withData).forEach(e=>{
-      const c = UI.h("button","bal-chip"+(cardEx===e.id ? " on" : ""), (e.id ? '<i style="background:'+e.color+'"></i>' : '')+escapeHTML(e.name));
-      c.type = "button"; c.setAttribute("role","tab"); c.setAttribute("aria-selected", cardEx===e.id);
-      c.onclick = () => { cardEx = cardEx===e.id || !e.id ? null : e.id; Juice.sfx("tap"); renderCard(); bounce(); };
-      chips.appendChild(c);
-    });
-    box.appendChild(chips);
     const ex = cardEx ? withData.find(e=>e.id===cardEx) : null, p = ex && profile(ex);
-    if(!ex && !st.any){ box.appendChild(UI.h("p","h-empty","Log a few workouts and you'll see which muscles you've worked. Or tap an exercise above to see what it trains.")); return; }
     const vals = Object.values(st.mus), max = Math.max(1, ...vals);
     const lv = ex ? (k => p.m[k]===2 ? 3 : p.m[k]===1 ? 1 : 0)
       : (k => { const v = st.mus[k]; return !v ? 0 : v/max > .66 ? 3 : v/max > .33 ? 2 : 1; });
     const top = UI.h("div","bal-top");
-    top.innerHTML = '<div class="bal-figs">'+bodyHTML()+'<div class="mm-tap">Tap the body to zoom in</div></div><div class="bal-pats" role="list"></div>';
+    top.innerHTML = '<div class="bal-figs">'+bodyHTML()+'<div class="mm-tap">Tap to zoom</div></div><div class="bal-rows" role="tablist" aria-label="Show muscles for"></div>';
     box.appendChild(top);
     paintBody(top, lv);
     tappable(top, () => ex ? {level:lv, ex, title:ex.name} : {level:lv, sets:st.sets, title:"Last 14 days"});
-    const pats = top.querySelector(".bal-pats");
-    Object.entries(PATTERNS).forEach(([k, P])=>{
-      const q = st.pat[k];
-      const state_ = !q.exs.length ? "none" : q.ago==null ? "never" : q.ago>=DUE ? "due" : "ok";
-      const right = state_==="none" ? "no exercise" : state_==="never" ? "not yet" : q.ago===0 ? "today" : q.ago+"d ago";
-      const r = UI.h("div","bal-pat "+state_+(p && p.pattern===k ? " sel" : ""),'<span class="bal-dot"></span><b>'+P.name+'</b><span class="bal-ago">'+right+'</span>');
-      r.setAttribute("role","listitem"); r.title = P.hint;
-      r.setAttribute("aria-label", P.name+" ("+P.hint+"): "+right);
-      pats.appendChild(r);
+    // rows: all, then every exercise with muscle data, then patterns nothing covers
+    const rows = top.querySelector(".bal-rows");
+    const row = (id, html, cls, label) => {
+      const r = UI.h("button","bal-row "+cls+(cardEx===id ? " on" : ""), html); r.type = "button";
+      r.setAttribute("role","tab"); r.setAttribute("aria-selected", cardEx===id); r.setAttribute("aria-label", label);
+      r.onclick = () => { cardEx = cardEx===id || !id ? null : id; Juice.sfx("tap"); renderCard(); bounce(); };
+      rows.appendChild(r);
+    };
+    row(null, '<i class="bal-sw all"></i><span><b>Last 14 days</b><small>'+(st.any ? "all exercises" : "nothing logged yet")+'</small></span>', "all", "Last 14 days, all exercises");
+    withData.forEach(e=>{
+      const pr = profile(e), q = pr.pattern ? st.pat[pr.pattern] : null, ago = lastDone(e.id);
+      const due_ = q && (q.ago==null || q.ago>=DUE);
+      const pat = pr.pattern ? PATTERNS[pr.pattern].name : "Own";
+      row(e.id, '<i class="bal-sw" style="background:'+e.color+'"></i><span><b>'+escapeHTML(e.name)+'</b><small>'+pat+' · <em>'+agoText(ago)+'</em></small></span>'+(due_ ? '<span class="bal-due">due</span>' : ''),
+        due_ ? "due" : "", e.name+", "+pat+", "+agoText(ago)+(due_ ? ", due for balance" : ""));
+    });
+    ORDER.filter(k=>!st.pat[k].exs.length).forEach(k=>{
+      const r = UI.h("div","bal-row none",'<i class="bal-sw"></i><span><b>'+PATTERNS[k].name+'</b><small>no exercise yet</small></span>');
+      rows.appendChild(r);
     });
     box.appendChild(UI.h("div","bal-legend", ex ? '<span><i class="l3"></i> main</span><span><i class="l1"></i> helps</span><span><i class="l0"></i> not used</span>'
-      : '<span><i class="l1"></i><i class="l2"></i><i class="l3"></i> worked in the last 14 days</span><span><i class="l0"></i> not yet</span>'));
+      : '<span><i class="l1"></i><i class="l2"></i><i class="l3"></i> more sets in 14 days</span><span><i class="l0"></i> not yet</span>'));
     if(ex){
       // what this exercise trains, in words, with the research behind it
       const ids = Object.keys(p.m).filter(k=>MUSCLES[k]);
       const main = ids.filter(k=>p.m[k]===2), help = ids.filter(k=>p.m[k]===1);
       const d = UI.h("div","bal-exinfo");
-      d.innerHTML = '<p><b>Main:</b> '+main.map(k=>'<button type="button" class="bal-m" data-id="'+k+'">'+escapeHTML(plain(k))+'</button>').join(" ")+'</p>'+
-        (help.length ? '<p class="bal-small"><b>Helps:</b> '+help.map(k=>'<button type="button" class="bal-m h" data-id="'+k+'">'+escapeHTML(plain(k).toLowerCase())+'</button>').join(" ")+'</p>' : '')+
+      d.innerHTML = '<div class="bal-h">'+escapeHTML(ex.name)+(p.pattern ? ' · '+PATTERNS[p.pattern].name : '')+'</div>'+
+        '<div class="bal-ms"><span>Main</span><div>'+main.map(k=>'<button type="button" class="bal-m" data-id="'+k+'">'+escapeHTML(plain(k))+'</button>').join("")+'</div></div>'+
+        (help.length ? '<div class="bal-ms"><span>Helps</span><div>'+help.map(k=>'<button type="button" class="bal-m h" data-id="'+k+'">'+escapeHTML(plain(k).toLowerCase())+'</button>').join("")+'</div></div>' : '')+
         (p.note ? '<p class="bal-note">'+escapeHTML(p.note)+'</p>' : '')+
         (p.src ? '<p class="bal-src">'+p.src.map(s=>'<a href="'+s[1]+'" target="_blank" rel="noopener">'+escapeHTML(s[0])+' ↗</a>').join(" · ")+'</p>'
           : '<p class="bal-src">Muscles you picked in the exercise editor.</p>');
@@ -541,23 +570,39 @@ const Muscles = (() => {
       box.appendChild(d);
       return;
     }
-    const d = due(st);
+    // ---- next for balance ----
+    const d = due(st), add = toAdd(st);
+    const next = UI.h("div","bal-next"+(d ? "" : " ok"));
     if(d){
-      const s = UI.h("div","bal-sug",'<span class="bal-ic">⚖</span><span>'+escapeHTML(d.text)+'</span>');
-      const go = UI.h("button","pxbtn bal-go",'<span class="face">Log '+escapeHTML(d.ex.name)+'</span>'); go.type = "button";
+      const q = st.pat[d.pattern];
+      const why = d.kind==="pushpull" ? "You pushed "+st.pat.push.sets+" sets and pulled "+st.pat.pull.sets+" in two weeks. A few pulls keep your shoulders healthy."
+        : PATTERNS[d.pattern].why;
+      next.innerHTML = '<div class="bal-h">Next for balance</div><div class="bal-nrow"><canvas class="px bal-ic" aria-hidden="true"></canvas>'+
+        '<div class="bal-nt"><b>'+escapeHTML(d.ex.name)+'</b><small>'+PATTERNS[d.pattern].name+' · '+(d.kind==="pushpull" ? "pull more" : q.ago==null ? "not done yet" : "last "+q.ago+" days ago")+'</small></div></div>'+
+        '<p>'+escapeHTML(why)+'</p>';
+      Pixel.drawIcon(next.querySelector(".bal-ic"), d.ex);
+      const go = UI.h("button","pxbtn bal-go",'<span class="face">Log '+escapeHTML(d.ex.name)+' →</span>'); go.type = "button";
       go.onclick = () => { Juice.sfx("select"); QL.open(); };
-      s.appendChild(go); box.appendChild(s);
-    } else box.appendChild(UI.h("div","bal-sug ok",'<span class="bal-ic">✓</span><span>Nicely balanced: every pattern you train was done this week.</span>'));
-    const add = toAdd(st);
-    const fut = UI.h("div","bal-add");
+      next.appendChild(go);
+    } else if(st.any){
+      next.innerHTML = '<div class="bal-h">Balance</div><div class="bal-nrow"><span class="bal-ok">✓</span><div class="bal-nt"><b>Nicely balanced</b><small>every movement you train was done this week</small></div></div>';
+    } else {
+      next.innerHTML = '<div class="bal-h">Balance</div><p>Log a few workouts and the body fills in. Tap an exercise above to see what it trains.</p>';
+    }
+    box.appendChild(next);
+    // coverage: six pattern squares, filled when you have an exercise for it
+    const cov = UI.h("div","bal-cov");
+    const n = ORDER.filter(k=>st.pat[k].exs.length).length;
+    cov.innerHTML = '<div class="bal-segs" aria-hidden="true">'+ORDER.map(k=>'<i class="'+(st.pat[k].exs.length ? "on" : "")+'" title="'+PATTERNS[k].name+'"></i>').join("")+'</div>'+
+      '<span><b>'+n+' of 6</b> movement patterns covered'+(n===6 ? '. No new exercises needed.' : '')+'</span>';
+    box.appendChild(cov);
     if(add){
-      fut.innerHTML = '<div class="bal-h">One to add later</div><p><b>'+escapeHTML(add.name)+'</b> · '+PATTERNS[add.pattern].name.toLowerCase()+'. '+escapeHTML(add.why)+'</p>'+
-        '<p class="bal-small">With it, your '+(state.exercises.length+1)+' exercises cover all 6 movement patterns. No need for more.</p>';
+      const fut = UI.h("div","bal-add");
+      fut.innerHTML = '<p><b>One to add later: '+escapeHTML(add.name)+'</b> ('+PATTERNS[add.pattern].name.toLowerCase()+'). '+escapeHTML(add.why)+'</p>';
       const b = UI.h("button","tag bal-addbtn","+ Add "+add.name); b.type = "button";
       b.onclick = () => { const ne = addExercise(add); Juice.sfx("yay"); Juice.haptic("success"); toast(ne.name+" added. Try it next workout!"); };
-      fut.appendChild(b);
-    } else fut.innerHTML = '<div class="bal-h">Exercises</div><p class="bal-small">Your exercises cover all 6 movement patterns. No new ones needed.</p>';
-    box.appendChild(fut);
+      fut.appendChild(b); box.appendChild(fut);
+    }
   }
   function bounce(){
     if(Juice.reduced()) return;

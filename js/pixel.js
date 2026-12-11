@@ -447,10 +447,12 @@ const Pixel = (() => {
     part(b, [{x1:hipX+Math.sin(lean)*1.2,y1:hipY-1.6,x2:neckX,y2:neckY+1.4,r:D.torsoR}],
       (x,y,inf,e)=> m.crop && inf.t<.2 ? (e.edge?P.S:P.s) : (e.edge?P.shirtD:P.shirt), o);
     // arms (drawn after torso so they overlap it); pose.armFront: that arm goes over the head (paw to mouth, horn)
+    if(pose.gob!=null) frontBell(b, neckX, neckY + pose.gob, pose.kb||2.6, o);   // under the hands, over the shirt
     const arms = [[-1,shLX,pose.la,pose.le],[1,shRX,pose.ra,pose.re]];
     const drawArm = ([side,sx,a,eb])=>{
       // fk < 1 foreshortens the forearm (pointing toward the viewer, e.g. mid-curl)
-      const al = pose.al||1, tgt = side<0 ? pose.lh : pose.rh;
+      // goblet hold: both hands on the bell's horns at the chest
+      const al = pose.al||1, tgt = pose.gob!=null ? {x:neckX + side*1.5, y:neckY + pose.gob} : side<0 ? pose.lh : pose.rh;
       const carrying = pose.carry===side;
       // a hand target (e.g. gripping a bar) is reached with IK; elbows point outward
       const [ex,ey,hx,hy] = tgt ? ik(sx, shY, tgt.x, tgt.y, D.upper*al, D.fore*al, side>0)
@@ -702,6 +704,13 @@ const Pixel = (() => {
       {t:.42, p:squat(1, {face:"effort"})},
       {t:.54, p:squat(1, {face:"effort"})},
       {t:.9,  p:squat(.02)}]},
+    // goblet squat: the kettlebell held at the chest by its horns, elbows down, chest up
+    gobletHold: {dur:1900, keys:[{t:0,p:squat(0,{gob:3.4, kb:2.6})},{t:.5,p:squat(.06,{gob:3.4, kb:2.6, hy:.3})}]},
+    goblet: {dur:1300, keys:[
+      {t:0,   p:squat(0, {gob:3.4, kb:2.6})},
+      {t:.44, p:squat(1, {gob:3.4, kb:2.6, face:"effort"})},
+      {t:.56, p:squat(1, {gob:3.4, kb:2.6, face:"effort"})},
+      {t:.9,  p:squat(.02, {gob:3.4, kb:2.6})}]},
     carryLHold: {dur:1900, keys:[{t:0,p:suitcase(-1)},{t:.5,p:suitcase(-1,{y:27.4, hy:.3})}]},
     carryRHold: {dur:1900, keys:[{t:0,p:suitcase(1)},{t:.5,p:suitcase(1,{y:27.4, hy:.3})}]},
     carryLWalk: carryWalk(-1),
@@ -937,7 +946,7 @@ const Pixel = (() => {
     const side = p.view==="side";
     const head = side ? {x:nx + Math.sin(lean)*4.6 + (p.hx||0), y:ny - Math.cos(lean)*4.6 + (p.hy||0)} : {x:nx + (p.hx||0), y:ny - 5 + (p.hy||0)};
     const foot = p.nf || p.lf || {x, y:y+8};
-    const hand = p.nh || p.lh || null;
+    const hand = p.nh || p.lh || (p.gob!=null ? {x:nx, y:ny + p.gob} : null);
     const at = {
       hips: {x, y},
       core: {x: x + (nx-x)*.42, y: y + (ny-y)*.42},

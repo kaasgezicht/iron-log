@@ -1171,3 +1171,18 @@ In order of priority. Each block is about one build session.
   scapula cues for pull-ups, anti-lean for one-arm carries, etc.). Shown
   during rest, in the zoom view, and as a setup cue when you pick an exercise
   (before the first set). Service worker v21.
+
+### Progress log: figure proportions, Balance card layout
+- **Body figure redrawn to the 8-heads canon:** chin 13, nipples 25.5, navel 38,
+  crotch 52, knee 73, ankle 93 (of 100); shoulders ~2.4 head-heights; elbows
+  at the waist, wrists at the crotch, fingertips mid-thigh. Arms widened (upper
+  arm ~5 units). A silhouette layer under the muscles means no holes.
+- **Balance card:** the exercises are a vertical list next to the figure (name,
+  movement pattern, last done, "due" badge), so all fit on screen with the
+  body. Tap a row for that exercise's muscles, tap again for the 14 days.
+- **Bottom of the card:** a "Next for balance" panel (exercise icon, name,
+  why it matters, Log button) and a 6-square coverage meter ("6 of 6 movement
+  patterns covered"). One-exercise view: Main / Helps rows of tappable muscles,
+  the research note and sources.
+- **Also:** Pip holds the kettlebell at the chest during goblet squats; Recent
+  workouts show the start time when two workouts share a day. Service worker v22.

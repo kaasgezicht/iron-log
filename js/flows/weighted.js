@@ -11,7 +11,8 @@ Flows.weighted = (() => {
     const isKB = Pixel.iconFor(ex)==="kettlebell";
     const step = ex.kgStep || (isKB ? 4 : 1);
     const squat = ex.kind==="goblet_squat" || /squat|lunge/i.test(ex.name||"");      // goblet squats: Pip squats instead of swinging
-    const F = UI.flow(ex, body, ctx, squat ? {hold:"squatHold", work:"squat"} : isKB ? {hold:"kbHold", work:"kbSwing"} : {hold:"dbHold", work:"dbCurl"});
+    const goblet = squat && (isKB || ex.kind==="goblet_squat");                      // bell at the chest
+    const F = UI.flow(ex, body, ctx, goblet ? {hold:"gobletHold", work:"goblet"} : squat ? {hold:"squatHold", work:"squat"} : isKB ? {hold:"kbHold", work:"kbSwing"} : {hold:"dbHold", work:"dbCurl"});
     const prev = F.sessSets().slice(-1)[0] || QL.lastEntry(ex.id);
     const fresh = !F.sessSets().length;
     const start = {

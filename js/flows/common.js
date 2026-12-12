@@ -180,31 +180,38 @@ const UI = (() => {
   }
 
   /* ---------- rest timer (pixel segment bar) ---------- */
-  function rest(seconds, onDone){
+  /* o (optional): {title, body, next} for the lock-screen countdown in the Android app;
+     next() runs when "Next set" is tapped in that notification */
+  function rest(seconds, onDone, o){
+    o = o || {};
     const root = h("div","rest");
     root.innerHTML = '<div class="rest-lbl">Rest</div><div class="rest-time"></div><div class="rest-bar"></div>'+
       '<div class="rest-adj"><button class="tag" data-a="-15">−15s</button><button class="tag" data-a="15">+15s</button></div>';
     const bar = root.querySelector(".rest-bar"), time = root.querySelector(".rest-time");
     const SEG = 20; for(let i=0;i<SEG;i++) bar.appendChild(h("span"));
     let end = Date.now() + seconds*1000, total = seconds*1000, done = false, timer = null, lastS = -1;
-    let seen = false;
+    let seen = false, nat = false;
+    const natStart = () => { if(!Native.on) return; nat = true; Native.rest.start(end, {title:o.title||"Rest", body:o.body||"", next:o.next}); };
+    const natStop = () => { if(nat){ nat = false; Native.rest.stop(); } };
     function tick(){
       if(root.isConnected) seen = true;
-      else if(seen){ clearInterval(timer); return; }   // view was removed
+      else if(seen){ clearInterval(timer); natStop(); return; }   // view was removed
       const left = Math.max(0, end - Date.now()), s = Math.ceil(left/1000);
-      if(s!==lastS){ lastS = s; time.textContent = fmtTime(s); if(s<=3 && s>0) Juice.note(660, .05, "square", .03); }
+      const away = document.hidden && nat;       // phone locked: the app's alarm notification does the beeping
+      if(s!==lastS){ lastS = s; time.textContent = fmtTime(s); if(s<=3 && s>0 && !away) Juice.note(660, .05, "square", .03); }
       const filled = Math.round((1 - left/total) * SEG);
       [...bar.children].forEach((c,i)=>c.classList.toggle("on", i<filled));
       if(left<=0 && !done){ done = true; clearInterval(timer); root.classList.add("ready");
-        time.textContent = "Go!"; Juice.sfx("ready"); Juice.haptic("alarm"); onDone && onDone(); }
+        time.textContent = "Go!"; if(!away){ Juice.sfx("ready"); Juice.haptic("alarm"); } onDone && onDone(); }
     }
     root.querySelectorAll("[data-a]").forEach(b=>b.onclick = () => {
       end = Math.max(Date.now()+1000, end + (+b.dataset.a)*1000); total = Math.max(total, end - Date.now());
       if(done){ done = false; root.classList.remove("ready"); timer = setInterval(tick, 100); }
+      natStart();
       Juice.sfx("tap"); tick();
     });
-    timer = setInterval(tick, 100); tick();
-    return {el:root, stop:()=>clearInterval(timer)};
+    timer = setInterval(tick, 100); natStart(); tick();
+    return {el:root, stop:()=>{ clearInterval(timer); natStop(); }};
   }
 
   /* ---------- flow scaffold ----------
@@ -355,7 +362,7 @@ const UI = (() => {
       const coach = Coach.rest({F:api, cfg, ex, entry:e, seconds, md:info.md, first:info.first, beat:info.beat, wrap:info.wrap, goalHit:info.goalHit, pr:info.pr, startDelay:info.startDelay});
       v.appendChild(coach.el);
       v.insertAdjacentHTML("beforeend", '<div class="fl-done">Set '+sessSets().length+' ✓ <b>'+escapeHTML(QL.describe(e, ex))+'</b></div>');
-      const timer = rest(seconds);
+      const timer = rest(seconds, null, {title:"Rest · "+ex.name, body:"Set "+sessSets().length+" done. Next set when the clock runs out.", next:() => next.onclick()});
       v.appendChild(timer.el);
       v.appendChild(Muscles.restPanel(ex));     // what this exercise works, while you catch your breath
       if(info.md==="gentle") timer.el.querySelector(".rest-lbl").textContent = "Rest · take all the time you need";

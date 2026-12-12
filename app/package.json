@@ -1,0 +1,22 @@
+{
+  "name": "sporton-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Android wrapper for SPORTON (Capacitor)",
+  "scripts": {
+    "www": "node scripts/build-www.js",
+    "sync": "npm run www && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
+    "@capgo/capacitor-updater": "^9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}

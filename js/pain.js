@@ -94,7 +94,7 @@ const Pain = (() => {
     row.appendChild(fine); box.appendChild(row);
     go.onclick = () => {
       Juice.sfx("select");
-      const t = UI.rest(WARM, () => toast("Warmed up. Go easy on the first set."));
+      const t = UI.rest(WARM, () => toast("Warmed up. Go easy on the first set."), {title:"Warm-up · "+ex.name, body:"2 easy minutes before your first set"});
       t.el.querySelector(".rest-lbl").textContent = "Warm-up";
       go.replaceWith(t.el);
     };

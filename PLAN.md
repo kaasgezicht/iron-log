@@ -1214,3 +1214,39 @@ In order of priority. Each block is about one build session.
   lighter. The warning ends after a finished workout with that exercise
   without new pain, or "It's fine now". Pain shows in Recent workouts.
   `state.injuries`. Service worker v25.
+
+## Step: Android app (Capacitor)
+
+- **Where:** `app/` (Capacitor 9). `scripts/build-www.js` copies the site into
+  `app/www`, adds `capacitor.js` and writes `build.json` (web build number).
+  `scripts/icons.py` draws the launcher icons and splash from `icons/icon.svg`.
+  `native-version.txt` = APK versionCode: bump it when Java code, plugins or
+  permissions change (the app then asks for a reinstall).
+- **CI:** `.github/workflows/android.yml` on every push to the branch: builds
+  a signed release APK and publishes `sporton.apk`, `update-N.zip` and
+  `update.json` on the `app-latest` release. Signing: secrets
+  `SPORTON_KEYSTORE_B64` + `SPORTON_KEY_PASS` (required in CI; the key is never in
+  the repo). Local builds without them use the debug key.
+- **Self-update:** `@capgo/capacitor-updater` in manual mode, all Capgo cloud
+  URLs off. The app reads `update.json` (native HTTP, no CORS), downloads a
+  newer zip and applies it the next time it opens; `notifyAppReady()` keeps
+  it, a bundle that fails to start is rolled back. If `native` in update.json
+  is higher than the installed APK, Settings links to the new APK.
+- **`js/native.js`** (no-op in the browser, `Native.on` false):
+  reminders via `@capacitor/local-notifications` (`Reminders.plan()`: the
+  next 8 days at the reminder time, streak-at-stake days always, "misses you"
+  after 3+ days at most every 2 days; re-planned on every save and resume);
+  rest timer (`UI.rest(sec, onDone, {title, body, next})` → lock-screen
+  countdown + exact alarm, "Next set" action calls `next`); safe copy of the
+  data in app storage (restored when the WebView storage is empty, checked
+  before app.js saves anything); widget picture (canvas → PNG → native);
+  export to Documents/SPORTON + share sheet; Settings section with version,
+  notification / exact alarm / battery checks with Fix buttons, update check,
+  reminder time.
+- **Native code** (`app/android/app/src/main/java/nl/kaasgezicht/sporton/`):
+  `SportonPlugin` (restStart/restStop/widget/status/openSettings, event
+  `restAction`), `RestTimer` (chronometer notification + AlarmManager exact
+  alarm → "Rest over" with sound/vibration, skipped when the app is on
+  screen), `SportonWidget` (4×2 AppWidget showing the PNG). Permissions:
+  POST_NOTIFICATIONS, USE_EXACT_ALARM, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS.
+- Backups now include injuries. Service worker v26 (native.js cached).

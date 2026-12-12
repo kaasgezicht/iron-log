@@ -592,9 +592,11 @@ const QL = (() => {
     if(prefCast) prefCast.paint();
     applyCoachName();
     syncRemind();
+    Native.prefs();
   }
   async function syncRemind(){
-    const on = !!S().remind && typeof Notification!=="undefined" && Notification.permission==="granted";
+    const on = !!S().remind && (Native.on ? await Native.notify.permission()==="granted"
+      : typeof Notification!=="undefined" && Notification.permission==="granted");
     el("p-remind").checked = on;
     el("p-remind-test").hidden = !on;
     const st = await Reminders.status();

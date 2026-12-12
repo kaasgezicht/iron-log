@@ -47,6 +47,7 @@ function save(quiet){
   try{
     localStorage.setItem(STORE, JSON.stringify(state));
     storageOK = true; setStatus();
+    Native.mirror(); Native.widgetSoon();     // Android app: safe copy + widget (no-op in the browser)
     if(!quiet) toast("Saved to this browser");
   }catch(e){
     storageOK = false; setStatus();
@@ -735,6 +736,7 @@ function lightbox(src){ $("lbimg").src = src; $("lightbox").classList.add("open"
    EXPORT / IMPORT
    ======================================================= */
 function fileSave(text, name, mime){
+  if(Native.on){ Native.saveFile(text, name, mime); return; }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], {type:mime}));
   a.download = name; a.click();
@@ -742,10 +744,10 @@ function fileSave(text, name, mime){
 }
 function backup(){
   fileSave(JSON.stringify({app:"ironlog", version:2, exported:new Date().toISOString(),
-    settings:state.settings, exercises:state.exercises, entries:state.entries, sessions:state.sessions}, null, 1),
+    settings:state.settings, exercises:state.exercises, entries:state.entries, sessions:state.sessions, injuries:state.injuries}, null, 1),
     "sporton-backup-"+todayISO()+".json", "application/json");
   state.settings.lastBackup = Date.now(); save(true);
-  toast("Backup saved to your downloads");
+  if(!Native.on) toast("Backup saved to your downloads");
   if(typeof Home!=="undefined") Home.renderNudge();
 }
 function restore(text){
@@ -864,7 +866,7 @@ function init(){
   $("restorebtn").onclick = ()=>$("file-json").click();
   $("file-json").onchange = ev=>{ const f = ev.target.files[0]; if(!f) return;
     const r = new FileReader(); r.onload = ()=>restore(r.result); r.readAsText(f); ev.target.value=""; };
-  $("csv").onclick = ()=>{ fileSave(toCSV(), "sporton-"+todayISO()+".csv", "text/csv;charset=utf-8"); toast("CSV exported"); };
+  $("csv").onclick = ()=>{ fileSave(toCSV(), "sporton-"+todayISO()+".csv", "text/csv;charset=utf-8"); if(!Native.on) toast("CSV exported"); };
   $("importbtn").onclick = ()=>$("file-csv").click();
   $("file-csv").onchange = ev=>{ const f = ev.target.files[0]; if(!f) return;
     const r = new FileReader(); r.onload = ()=>importCSV(r.result); r.readAsText(f); ev.target.value=""; };
@@ -896,7 +898,8 @@ function init(){
 }
 init();
 
-/* Offline + installable (PWA) */
-if("serviceWorker" in navigator){
+/* Offline + installable (PWA). The Android app ships its own files and updates itself instead. */
+if(Native.on) addEventListener("load", () => Native.boot());
+else if("serviceWorker" in navigator){
   addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(e=>console.warn("SW registration failed", e)));
 }

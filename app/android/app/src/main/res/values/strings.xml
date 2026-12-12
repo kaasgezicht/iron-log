@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SPORTON</string>
+    <string name="widget_desc">Your week, streak and what to train next</string>
+    <string name="title_activity_main">SPORTON</string>
+    <string name="package_name">nl.kaasgezicht.sporton</string>
+    <string name="custom_url_scheme">nl.kaasgezicht.sporton</string>
+</resources>

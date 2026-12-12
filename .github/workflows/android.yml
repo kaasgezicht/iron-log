@@ -1,0 +1,96 @@
+# Builds the SPORTON Android app and publishes it on the "app-latest" release:
+#   sporton.apk   the app (install once; reinstall only when native-version.txt goes up)
+#   update-N.zip  the web files; installed apps download this by themselves
+#   update.json   tells installed apps which build is newest
+name: Android app
+
+on:
+  push:
+    branches: [ccr-2893592d-oxrb1m]
+    paths:
+      - index.html
+      - manifest.webmanifest
+      - "css/**"
+      - "js/**"
+      - "icons/**"
+      - "app/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-app
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      BUILD: ${{ github.run_number }}
+      BASE: https://github.com/${{ github.repository }}/releases/download/app-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Capacitor
+        working-directory: app
+        run: npm ci
+
+      - name: Web files
+        working-directory: app
+        run: |
+          node scripts/build-www.js "$BUILD"
+          npx cap sync android
+
+      - name: Build the APK
+        working-directory: app/android
+        env:
+          SPORTON_KEYSTORE_B64: ${{ secrets.SPORTON_KEYSTORE_B64 }}
+          SPORTON_KEY_PASS: ${{ secrets.SPORTON_KEY_PASS }}
+        run: |
+          if [ -z "$SPORTON_KEYSTORE_B64" ] || [ -z "$SPORTON_KEY_PASS" ]; then
+            echo "::error::Add the repository secrets SPORTON_KEYSTORE_B64 and SPORTON_KEY_PASS first (Settings > Secrets and variables > Actions). Without one fixed key, new APKs can't install over the old one."
+            exit 1
+          fi
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Update bundle
+        working-directory: app
+        run: |
+          NATIVE=$(cat native-version.txt | tr -d '[:space:]')
+          (cd www && zip -qr "../update-$BUILD.zip" .)
+          cp android/app/build/outputs/apk/release/app-release.apk sporton.apk
+          cat > update.json <<JSON
+          {"build": $BUILD, "native": $NATIVE, "url": "$BASE/update-$BUILD.zip", "apk": "$BASE/sporton.apk", "commit": "${GITHUB_SHA::7}", "made": "$(date -u +%FT%TZ)"}
+          JSON
+          cat update.json
+
+      - name: Publish
+        working-directory: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view app-latest >/dev/null 2>&1 || gh release create app-latest \
+            --title "SPORTON for Android" --latest \
+            --notes "Download **sporton.apk** below on your phone and open it to install. After that the app updates itself: new versions download in the background and are used the next time you open SPORTON. Only when the app says so do you need to install a new APK (your data stays)."
+          # the zip first, update.json last: a phone never sees a version that isn't there yet
+          gh release upload app-latest "update-$BUILD.zip" sporton.apk --clobber
+          gh release upload app-latest update.json --clobber
+          # keep the previous zip (a phone may be downloading it), remove older ones
+          for a in $(gh release view app-latest --json assets -q '.assets[].name' | grep -E '^update-[0-9]+\.zip$'); do
+            n=${a#update-}; n=${n%.zip}
+            if [ "$n" -lt $((BUILD - 1)) ]; then gh release delete-asset app-latest "$a" -y; fi
+          done

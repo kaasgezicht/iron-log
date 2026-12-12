@@ -1,0 +1,6 @@
+<!-- pixel kettlebell, white on transparent (status bar icon) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="12" android:viewportHeight="12">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M4,0h4v1h1v3h-1v-3h-4v3h-1v-3h1z M3,4h6v1h1v1h1v4h-1v1h-1v1h-6v-1h-1v-1h-1v-4h1v-1h1z"/>
+</vector>

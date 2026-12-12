@@ -405,7 +405,9 @@ html[data-theme="dark"] .wg-pip.today{border-color:#fff;background:rgba(255,255,
 /* settings: reminders */
 .prefnote{padding:8px 0 2px}
 .prefnote button[hidden]{display:none}
-#p-remind-status.warn{color:var(--warn)}
+#p-remind-status.warn,.na-row em.warn{color:var(--warn)}
+.na-row button{flex:0 0 auto;margin-left:10px}
+#p-remind-at{font:inherit;padding:6px 8px;border:2px solid var(--px-line,currentColor);background:transparent;color:inherit}
 
 /* ---------- the cast: pick your coach ---------- */
 .cast{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;width:100%;max-width:380px;margin:4px auto 8px}
@@ -846,3 +848,5 @@ html[data-theme="dark"] .pn-c.on{background:var(--gold);color:#1B1F27;border-col
 .pn-wu .rest{margin:0}
 .h-pain{font-size:12px;color:var(--ink);padding:4px 0 6px;border-bottom:2px dashed var(--rule);margin-bottom:4px}
 .h-painic{font-size:12px;margin-right:2px}
+#p-native .prefnote{font-size:13px;color:var(--iron)}
+#p-native .prefnote a{color:inherit;font-weight:700}

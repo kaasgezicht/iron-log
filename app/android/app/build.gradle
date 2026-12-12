@@ -1,0 +1,71 @@
+apply plugin: 'com.android.application'
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
+android {
+    namespace = "nl.kaasgezicht.sporton"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "nl.kaasgezicht.sporton"
+        minSdkVersion rootProject.ext.minSdkVersion
+        // native-version.txt: bump it when the Java code, plugins or permissions change
+        // (the app then asks for an APK reinstall); web changes only need SPORTON_BUILD
+        def nativeVersion = file("../../native-version.txt").text.trim().toInteger()
+        versionCode nativeVersion
+        versionName "1." + nativeVersion
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // One fixed key, so every new APK installs over the old one and your data stays.
+    // It comes from GitHub secrets (SPORTON_KEYSTORE_B64 + SPORTON_KEY_PASS) and is never
+    // stored in the repo. Without them (a local test build) the debug key is used.
+    def ksB64 = System.getenv("SPORTON_KEYSTORE_B64")
+    signingConfigs {
+        if (ksB64) {
+            sporton {
+                def f = new File(buildDir, "ci.jks"); f.parentFile.mkdirs(); f.bytes = ksB64.trim().decodeBase64()
+                storeFile f
+                storePassword System.getenv("SPORTON_KEY_PASS")
+                keyPassword System.getenv("SPORTON_KEY_PASS")
+                keyAlias "sporton"
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig ksB64 ? signingConfigs.sporton : signingConfigs.debug
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

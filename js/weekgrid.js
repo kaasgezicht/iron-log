@@ -24,8 +24,8 @@ const WeekGrid = (() => {
 
   /* every trained day → colour of its main exercise (the one with the most sets) */
   function trainedDays(){
-    const byDay = {};
-    state.entries.forEach(e=>{ const d = byDay[e.date] || (byDay[e.date] = {}); d[e.ex] = (d[e.ex]||0) + 1; });
+    const byDay = {}, ok = new Set(Streak.countedDays());   // same rule as the streak: 5 reps / 30 s (any set on a rough day)
+    state.entries.forEach(e=>{ if(!ok.has(e.date)) return; const d = byDay[e.date] || (byDay[e.date] = {}); d[e.ex] = (d[e.ex]||0) + 1; });
     const out = {};
     Object.keys(byDay).forEach(day=>{
       const top = Object.entries(byDay[day]).sort((a,b)=>b[1]-a[1])[0][0];

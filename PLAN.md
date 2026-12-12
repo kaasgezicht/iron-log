@@ -1197,3 +1197,20 @@ In order of priority. Each block is about one build session.
   (after ~3 s); a "sore" tag in the last 3 days gives a soreness cue when you
   pick your next exercise. The doctor warning is never the first or pick-time
   tip. Service worker v23.
+
+### Progress log: weekly streak, pain log
+- **Streak is weekly now** (`js/streak.js`): a week counts when you train on
+  as many days as your weekly goal (a day = 5 reps / 30 s, any set on a rough
+  day). Rest days never break it. Statuses: done / on / due (every day left is
+  needed) / missed (this week can't make it: "a new one starts Monday") /
+  broken. The week grid uses the same day rule. Stickers: 4-week and 12-week
+  streak (same ids). Reminders: "your N-week streak needs you today" only
+  when the streak is at stake; otherwise after 3+ days without training.
+- **Pain log** (`js/pain.js`): a "🩹 Pain?" button in every exercise scene.
+  Where + how it feels + note → "Stop <exercise> for today" (back to the
+  picker; other exercises are fine). Same day: picking it again shows "This
+  hurt earlier today, better skip it". Next time: a card with a 2-minute
+  warm-up timer and how to warm up, weighted exercises start one step
+  lighter. The warning ends after a finished workout with that exercise
+  without new pain, or "It's fine now". Pain shows in Recent workouts.
+  `state.injuries`. Service worker v25.

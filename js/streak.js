@@ -1,16 +1,22 @@
 "use strict";
 /* =======================================================
-   STREAK
+   STREAK (weekly)
    A training day counts once you log 5+ reps (of anything)
-   or 30+ seconds of timed work that day. The streak stays
-   alive with at most one rest day in a row (train every
-   other day or more). On a rough day (check-in 1-3) any
-   logged set counts. Missing it never scolds: it just
-   shows your best and invites a fresh start.
+   or 30+ seconds of timed work that day (on a rough day,
+   check-in 1-3, any set counts). A week counts when you
+   train on as many days as your weekly goal. The streak is
+   the number of weeks in a row that counted, so rest days
+   never break it: 48 hours off is fine. This week stays
+   open until Sunday and only adds to the streak once its
+   goal is reached. Missing it never scolds: it just shows
+   your best and invites a fresh start.
    ======================================================= */
 const Streak = (() => {
-  const MIN_REPS = 5, MIN_SEC = 30, GAP = 2; // GAP: days between training days (2 = one rest day)
+  const MIN_REPS = 5, MIN_SEC = 30;
   const dnum = iso => Math.round(new Date(iso+"T12:00:00").getTime()/864e5);
+  const goal = () => state.settings.weeklyGoal || 2;
+  // Monday of the week, as a day number (1970-01-01 was a Thursday)
+  const monOf = n => n - ((n + 3) % 7);
 
   const GENTLE = 3;  // check-in at or below this: any set counts that day
   const day = (t, k) => t[k] || (t[k] = {reps:0, sec:0, sets:0, gentle:false});
@@ -21,22 +27,35 @@ const Streak = (() => {
     return t;
   }
   const counts = d => !!d && ((d.gentle && d.sets>0) || d.reps >= MIN_REPS || d.sec >= MIN_SEC);
+  /* the days that count, for the week grid too */
+  function countedDays(){ const t = totals(); return Object.keys(t).filter(k=>counts(t[k])); }
   function today(){
     const d = totals()[todayISO()] || {reps:0, sec:0, sets:0, gentle:false};
     return {counted: counts(d), reps:d.reps, sec:d.sec, gentle:d.gentle};
   }
+  /* {current, best (weeks), last (last counted day), since (days), week (days this week), goal, left (days left this week incl. today),
+      need (days still needed), status: none | done (this week's goal met) | on (alive, week in progress) | due (alive, every day left is needed) | missed (this week can't make it) | broken} */
   function compute(){
-    const t = totals(), days = Object.keys(t).filter(k=>counts(t[k])).sort();
-    if(!days.length) return {current:0, best:0, last:null, status:"none", since:null};
-    let run = 1, best = 1;
-    for(let i=1;i<days.length;i++){
-      run = dnum(days[i]) - dnum(days[i-1]) <= GAP ? run+1 : 1;
-      best = Math.max(best, run);
-    }
-    const last = days[days.length-1], since = dnum(todayISO()) - dnum(last);
-    const alive = since <= GAP;
-    const status = since<=0 ? "done" : since===1 ? "rest" : since===GAP ? "due" : "broken";
-    return {current: alive ? run : 0, best, last, status, since};
+    const days = countedDays().sort(), g = goal(), now = dnum(todayISO()), thisMon = monOf(now);
+    const perWeek = {}; days.forEach(d=>{ const m = monOf(dnum(d)); perWeek[m] = (perWeek[m]||0)+1; });
+    const week = perWeek[thisMon]||0, left = 7 - (now - thisMon), need = Math.max(0, g - week);
+    const last = days.length ? days[days.length-1] : null, since = last ? now - dnum(last) : null;
+    // best: longest run of goal weeks
+    let best = 0, run = 0, prev = null;
+    Object.keys(perWeek).map(Number).sort((a,b)=>a-b).forEach(m=>{
+      if(perWeek[m] < g){ run = 0; prev = m; return; }
+      run = prev!=null && m-prev===7 && run ? run+1 : 1; prev = m; best = Math.max(best, run);
+    });
+    // current: weeks in a row up to last week, plus this week once it's met
+    let current = 0;
+    for(let m = thisMon-7; (perWeek[m]||0) >= g; m -= 7) current++;
+    const alive = current > 0;
+    if(week >= g) current++;
+    best = Math.max(best, current);
+    // days still free to train this week: today only if it hasn't counted yet
+    const trainedToday = days.length && days[days.length-1]===todayISO(), free = left - (trainedToday ? 1 : 0);
+    const status = !days.length ? "none" : week >= g ? "done" : !alive ? "broken" : need > free ? "missed" : need===free && !trainedToday ? "due" : "on";
+    return {current, best, last, since, week, goal:g, left, free, need, status};
   }
 
   /* ---------- pixel flame ---------- */
@@ -59,16 +78,19 @@ const Streak = (() => {
   }
 
   /* main page line */
+  const wk = n => n+"-week";
+  const dd = n => n+" day"+(n===1 ? "" : "s");
   function render(el){
     const s = compute(), td = today();
     let txt;
-    if(s.status==="none") txt = td.reps||td.sec ? progress(td)+" — keep going to start a streak" : "Log 5 reps to start a streak";
-    else if(s.status==="done") txt = "<b>"+s.current+"</b> day streak · today counts!";
-    else if(s.status==="rest") txt = "<b>"+s.current+"</b> day streak · rest day, train tomorrow to keep it";
-    else if(s.status==="due") txt = "<b>"+s.current+"</b> day streak · train today, "+(td.gentle ? "any set counts" : "5 reps is enough"+(td.reps||td.sec ? " ("+progress(td)+")" : ""));
-    else txt = "Best streak: <b>"+s.best+"</b> · 5 reps today starts a new one";
+    if(s.status==="none") txt = td.reps||td.sec ? progress(td)+" to count today" : "Train "+dd(s.goal)+" this week to start a streak";
+    else if(s.status==="done") txt = "<b>"+wk(s.current)+"</b> streak · this week's done!";
+    else if(s.status==="on") txt = "<b>"+wk(s.current)+"</b> streak · "+s.week+" of "+s.goal+" days this week"+(td.counted ? "" : ", rest days are fine");
+    else if(s.status==="due") txt = "<b>"+wk(s.current)+"</b> streak · train today"+(s.need>1 ? " and every day left" : "")+" to keep it ("+(td.gentle ? "any set counts" : "5 reps is enough")+")";
+    else if(s.status==="missed") txt = "<b>"+wk(s.current)+"</b> streak ends this week · a new one starts Monday";
+    else txt = (s.best ? "Best: <b>"+wk(s.best)+"</b> streak · " : "")+s.week+" of "+s.goal+" days this week starts a new one";
     el.innerHTML = '<canvas class="px flame" aria-hidden="true"></canvas><span>'+txt+'</span>';
-    flame(el.firstChild, s.status==="broken" || s.status==="none");
+    flame(el.firstChild, s.status==="broken" || s.status==="none" || s.status==="missed");
     el.classList.toggle("due", s.status==="due");
   }
   const progress = td => td.sec && !td.reps ? Math.round(td.sec)+" of "+MIN_SEC+" s" : td.reps+" of "+MIN_REPS+" reps";
@@ -79,7 +101,7 @@ const Streak = (() => {
     const pop = document.createElement("div");
     pop.className = "streakpop"; pop.setAttribute("role","status");
     pop.innerHTML = '<canvas class="px" aria-hidden="true"></canvas><b>Day counted!</b><span>'+
-      (s.current>1 ? s.current+" day streak" : "Streak started")+'</span>';
+      (s.status==="done" ? (s.current>1 ? "Week done · "+s.current+" week streak" : "Week done · streak started") : s.week+" of "+s.goal+" days this week")+'</span>';
     flame(pop.firstChild, false);
     document.body.appendChild(pop);
     Juice.sfx("yay"); Juice.haptic("success");
@@ -92,5 +114,5 @@ const Streak = (() => {
     pop.onclick = () => pop.remove();
   }
 
-  return {compute, today, render, celebrate, flame, MIN_REPS, MIN_SEC, GAP, GENTLE};
+  return {compute, today, countedDays, render, celebrate, flame, MIN_REPS, MIN_SEC, GENTLE};
 })();

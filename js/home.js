@@ -290,8 +290,12 @@ const Home = (() => {
         ? '<span class="h-mood"><i style="background:'+Mood.COLORS[w.s.before-1]+'">'+w.s.before+'</i>→<i style="background:'+Mood.COLORS[w.s.after-1]+'">'+w.s.after+'</i></span>' : '';
       const dots = Object.keys(exs).map(id => { const ex = byId(id) || {color:"#888"}; return '<span class="dot" style="background:'+ex.color+'"></span>'; }).join("");
       d.innerHTML = '<summary><span class="h-date">'+escapeHTML(shortDate(w.date))+(perDay[w.date]>1 && hhmm(startOf(w)) ? ' <small class="h-time">'+hhmm(startOf(w))+'</small>' : '')+'</span><span class="h-dots">'+dots+'</span>'+
+        (typeof Pain!=="undefined" && Pain.ofSession(w.s && w.s.id, w.date).length ? '<span class="h-painic" title="Pain logged">🩹</span>' : '')+
         '<span class="h-n">'+w.sets.length+' set'+(w.sets.length>1?"s":"")+'</span>'+mood+'</summary>';
       const body = UI.h("div","h-sets");
+      const pains = typeof Pain!=="undefined" ? Pain.ofSession(w.s && w.s.id, w.date) : [];
+      pains.forEach(i => { const ex = byId(i.ex) || {name:"Exercise"};
+        body.appendChild(UI.h("div","h-pain", '🩹 <b>'+escapeHTML(ex.name)+'</b>: '+escapeHTML(Pain.describe(i))+(i.note ? ' <em>'+escapeHTML(i.note)+'</em>' : ''))); });
       Object.keys(exs).forEach(id => {
         const ex = byId(id) || {name:"Exercise", color:"#888"};
         body.appendChild(UI.h("div","h-ex", '<span class="dot" style="background:'+ex.color+'"></span>'+escapeHTML(ex.name)));

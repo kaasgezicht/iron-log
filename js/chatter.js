@@ -43,7 +43,7 @@ const Chatter = (() => {
       ctx: {
         none:     ["Let's do our first workout together! Tap the big button!"],
         today:    ["We trained today! I'm still buzzing!", "Today counts! Look at that flame!"],
-        streak:   ["{n} days in a row! That's {n} more than zero!", "Our streak is {n} days! I'm doing a happy dance inside."],
+        streak:   ["{n} weeks in a row! That's {n} more than zero!", "Our streak is {n} weeks! I'm doing a happy dance inside."],
         since:    ["It's been {n} days! I missed you. Even 5 reps would be awesome!", "{n} days! I kept the floor warm for you."],
         best:     ["Your heaviest {ex} is {best}! I told everyone. Everyone is me.", "Remember when you did {best} on {ex}? Legendary!"],
         total:    ["You've moved {kg} in total. That's like {cmp}! WOW!"],
@@ -89,7 +89,7 @@ const Chatter = (() => {
       ctx: {
         none:     ["First workout? Start lighter than you think. We build from there."],
         today:    ["Done for today. Eat, sleep, repeat.", "Today's in the log. Good."],
-        streak:   ["{n}-day streak. Consistency looks good on you.", "{n} days running. Keep it boring, keep it going."],
+        streak:   ["{n}-week streak. Consistency looks good on you.", "{n} weeks running. Keep it boring, keep it going."],
         since:    ["{n} days off. Strength fades slowly. Come back easy.", "It's been {n} days. Short session today? It still counts."],
         best:     ["Your best {ex}: {best}. Now let's make it look easy.", "{best} on {ex}. Solid. Next step when the form's clean."],
         total:    ["{kg} moved so far. That's {cmp}. Real work."],
@@ -135,7 +135,7 @@ const Chatter = (() => {
       ctx: {
         none:     ["You haven't trained yet. Same. Want to go first?"],
         today:    ["You trained today. I watched. From the couch. Supportively."],
-        streak:   ["{n} days in a row. I've napped {n} days in a row too. Twins.", "A {n}-day streak. Impressive. For a human."],
+        streak:   ["{n} weeks in a row. I've napped {n} weeks in a row too. Twins.", "A {n}-week streak. Impressive. For a human."],
         since:    ["{n} days off? I respect that. Now get up, I want to watch.", "{n} days. My last workout was longer ago. Want to win?"],
         best:     ["{best} on {ex}. That's at least six of me.", "Your best {ex} is {best}. I'd never lift that. I'd sit on it."],
         total:    ["You've moved {kg}. That's {cmp}. Or one very fat cat."],
@@ -181,7 +181,7 @@ const Chatter = (() => {
       ctx: {
         none:     ["A new warrior! Your saga begins with ONE rep! Let's fucking go!"],
         today:    ["You fought today! Tonight we feast!", "Battle won today! SKÅL!"],
-        streak:   ["{n} days in a row! The gods are watching, and they're impressed!", "A {n}-day streak! That's a proper fucking saga!"],
+        streak:   ["{n} weeks in a row! The gods are watching, and they're impressed!", "A {n}-week streak! That's a proper fucking saga!"],
         since:    ["{n} days since your last battle! The longship misses its rower!", "{n} days! No shame, warrior. Today we row again, slow."],
         best:     ["{best} on {ex}! That's a fucking trophy lift!", "Your best {ex} is {best}! The skalds will sing of it!"],
         total:    ["{kg} moved in total! That's {cmp}! By Odin!"],

@@ -158,8 +158,8 @@ const Motiv = (() => {
     {id:"note",     e:"📝", name:"Note taker",       how:"Write a note on a set"},
     {id:"variety",  e:"🎨", name:"Variety pack",     how:"Do 3 different exercises in one workout"},
     {id:"goalweek", e:"✅", name:"Goal week",        how:"Reach your weekly goal"},
-    {id:"streak7",  e:"🔥", name:"7-day streak",     how:"Keep your streak going for 7 days"},
-    {id:"streak30", e:"🌋", name:"30-day streak",    how:"Keep your streak going for 30 days"},
+    {id:"streak7",  e:"🔥", name:"4-week streak",    how:"Hit your weekly goal 4 weeks in a row"},
+    {id:"streak30", e:"🌋", name:"12-week streak",   how:"Hit your weekly goal 12 weeks in a row"},
     {id:"record",   e:"🏆", name:"Record breaker",   how:"Set a personal record"},
     {id:"levelup",  e:"⬆️", name:"Level up",         how:"Unlock an upgrade goal"},
   ];
@@ -184,7 +184,7 @@ const Motiv = (() => {
       note: sets.some(e => (e.note||"").trim()),
       variety: new Set(sets.map(e=>e.ex)).size >= 3,
       goalweek: weekN >= (S().weeklyGoal || 2),
-      streak7: st.current >= 7, streak30: st.current >= 30,
+      streak7: st.current >= 4, streak30: st.current >= 12,
       record: (prs||[]).length > 0,
       levelup: state.exercises.some(ex => (ex.upgrades||[]).some(u => u.date===s.date)),
     };

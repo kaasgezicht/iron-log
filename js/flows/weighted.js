@@ -21,6 +21,8 @@ Flows.weighted = (() => {
       repsL: prev ? (prev.repsL || totalReps(prev)) : 10,
       repsR: prev ? (prev.repsR || totalReps(prev)) : 10,
     };
+    // hurt last time: start one step lighter
+    if(fresh && F.hurt && start.kg > step) start.kg = Math.round((start.kg - step)*100)/100;
     F.pip.kb = kbRadius(start.kg);
 
     let kgS, repS, repL, repR, sameChip;

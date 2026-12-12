@@ -825,3 +825,24 @@ html[data-theme="dark"] .bal-legend .l2{background:#C9661F} html[data-theme="dar
 .bal-note{font-size:12.5px}
 .bal-src{font:500 10px/1.5 ui-monospace,Menlo,monospace;color:var(--iron)}
 .bal-src a,.mz-src a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+/* ---------- pain log ---------- */
+.pn-btn{position:absolute;top:4px;right:4px;z-index:2;font:700 11px/1 "Arial Narrow",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;
+  padding:7px 8px;min-height:32px;background:var(--paper);color:var(--ink);border:2px solid var(--hair);cursor:pointer;box-shadow:none}
+.pn-btn:active{transform:translateY(1px)}
+.pn-lead{font-size:13px;line-height:1.45;color:var(--ink);margin:10px 0 4px}
+.pn-h{margin:12px 0 6px;font:700 11px/1 "Arial Narrow",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.12em;color:var(--iron)}
+.pn-chips{display:flex;flex-wrap:wrap;gap:5px}
+.pn-c{font:600 12px/1 system-ui,sans-serif;text-transform:none;letter-spacing:0;padding:8px 10px;min-height:36px;background:var(--field);color:var(--ink);border:2px solid var(--hair);cursor:pointer;box-shadow:none}
+.pn-c.on{background:var(--px-line);color:var(--paper);border-color:var(--px-line)}
+html[data-theme="dark"] .pn-c.on{background:var(--gold);color:#1B1F27;border-color:var(--gold)}
+.pn-note{width:100%;box-sizing:border-box;margin-top:12px;font-size:14px}
+.pn-next{font-size:12px;line-height:1.4;color:var(--ink);margin:10px 0 4px}
+.pn-warn{font-size:11px;line-height:1.4;color:var(--iron);margin:0 0 12px}
+.pn-wu{margin:4px 0 8px;padding:10px 12px;background:color-mix(in srgb,#E8661A 10%,var(--paper));border:3px solid var(--px-line);border-left:8px solid #E8661A;font-size:13px;line-height:1.45;color:var(--ink);display:flex;flex-direction:column;gap:6px;text-align:left}
+.pn-wu p{margin:0}
+.pn-wh{font:700 13px/1 "Arial Narrow",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.1em}
+.pn-wbtns{display:flex;flex-direction:column;gap:8px;align-items:stretch;margin-top:4px}
+.pn-fine{align-self:flex-start}
+.pn-wu .rest{margin:0}
+.h-pain{font-size:12px;color:var(--ink);padding:4px 0 6px;border-bottom:2px dashed var(--rule);margin-bottom:4px}
+.h-painic{font-size:12px;margin-right:2px}

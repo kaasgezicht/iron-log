@@ -258,9 +258,20 @@ const UI = (() => {
     }
     renderPips();
 
+    // pain: a small button in the scene. Logging it stops this exercise for today.
+    let restStop = null;
+    const painBtn = h("button","pn-btn",'🩹 Pain?'); painBtn.type = "button"; painBtn.dataset.noswipe = "1";
+    painBtn.setAttribute("aria-label","Something hurts? Log pain and stop "+ex.name);
+    painBtn.onclick = () => { Juice.sfx("tap"); Pain.sheet(ex, () => { if(restStop) restStop(); pip.play("idle"); setTimeout(()=>ctx.goPicker(), 250); }); };
+    scene.appendChild(painBtn);
+    // it hurt last time (or earlier today): warm up first, start lighter
+    const hurtAny = Pain.active(ex), hurt = hurtAny && (hurtAny.date===todayISO() || !sessSets().length) ? hurtAny : null;
+    let painCard = null;
+    if(hurt){ painCard = Pain.card(ex, hurt, () => { painCard = null; }); wrap.insertBefore(painCard, goalBox); }
+
     // picking the exercise: one setup reminder from the coach before the first set
     let cueEl = null;
-    if(!sessSets().length && state.settings.coachTips!==false){
+    if(!hurt && !sessSets().length && state.settings.coachTips!==false){
       const c = Coach.cue(ex);
       if(c){
         cueEl = h("div","say tip fl-cue", '<span class="say-t"></span>'); cueEl.setAttribute("role","status"); cueEl.hidden = true;
@@ -296,6 +307,7 @@ const UI = (() => {
       if(busy) return null;
       busy = true;
       if(cueEl){ cueEl.remove(); cueEl = null; }
+      if(painCard){ painCard.remove(); painCard = null; }
       const s = ctx.ensureSession();
       const md = mode(), prevSet = sessSets().slice(-1)[0];
       const before = Streak.today();
@@ -351,6 +363,7 @@ const UI = (() => {
       const other = h("button","pxbtn ql-wide",'<span class="face">Other exercise</span>');
       const done = h("button","pxbtn ql-wide good",'<span class="face">Finish workout ✓</span>');
       [next, other, done].forEach(b=>b.type="button");
+      restStop = () => { timer.stop(); coach.stop(); };
       next.onclick = () => { timer.stop(); coach.stop(); Juice.press(next, "select", "select"); pip.play(cfg.hold); onNext(); };
       other.onclick = () => { timer.stop(); coach.stop(); Juice.sfx("select"); ctx.goPicker(); };
       done.onclick = () => { timer.stop(); coach.stop(); Juice.sfx("select"); ctx.goFinish(); };
@@ -385,7 +398,7 @@ const UI = (() => {
       Juice.anim(btn, [{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"none"}], "bouncy");
       Juice.sfx("back"); toast(msg);
     }
-    const api = {pip, cv, stage, sessSets, renderPips, swap, rep, log, extras, nope, mode, goal, backChip};
+    const api = {pip, cv, stage, sessSets, renderPips, swap, rep, log, extras, nope, mode, goal, backChip, hurt};
     return api;
   }
 

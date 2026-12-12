@@ -83,7 +83,7 @@ const QL = (() => {
     const bal = typeof Muscles!=="undefined" ? Muscles.due() : null;
     if(bal && Math.random()<.6) return "⚖ "+bal.text;
     const st = Streak.compute();
-    if(st.status==="due") return "Streak day! "+(Streak.today().gentle ? "Any set" : "5 reps")+" keeps your "+st.current+"-day streak.";
+    if(st.status==="due") return "Streak day! "+(Streak.today().gentle ? "Any set" : "5 reps")+" today keeps your "+st.current+"-week streak.";
     if(n===0) return "New week, fresh start. Let's go!";
     if(n<g) return "Day "+(n+1)+" of "+g+" this week. You've got this!";
     return "Goal already done. Extra credit!";
@@ -366,7 +366,7 @@ const QL = (() => {
     if(!stale) title.insertAdjacentHTML("beforeend", '<div class="ql-sub fin-lead">'+escapeHTML(Coach.line("finishLead", Coach.mode(s)))+'</div>');
     const list = UI.h("ul","fin-list", summary(s));
     const st = Streak.compute(), streak = UI.h("div","ql-streak fin-streak");
-    if(st.status==="done") Streak.render(streak); else streak.hidden = true;
+    if(st.status==="done" || Streak.today().counted) Streak.render(streak); else streak.hidden = true;
     const q = UI.h("div","ql-sub center fin-q", stale ? "You trained earlier. How are you feeling mentally now?" : "How are you feeling mentally now?");
     const before = UI.h("div","fin-before", s.before!=null ? "Before: <b>"+s.before+"</b> · "+Mood.LABELS[s.before] : "");
     const lbl = UI.h("div","mood-lbl","&nbsp;");
@@ -413,7 +413,7 @@ const QL = (() => {
     const wk = UI.h("div","sc-week"); WeekGrid.mini(wk); c.appendChild(wk);
     c.appendChild(UI.h("div","sc-weektxt", weekText()));
     const st = Streak.compute();
-    if(st.current >= 2){ const sk = UI.h("div","ql-streak"); Streak.render(sk); c.appendChild(sk); }
+    if(st.current >= 1){ const sk = UI.h("div","ql-streak"); Streak.render(sk); c.appendChild(sk); }
     // lifetime total: kg if you lift, otherwise reps or time; it only ever grows
     const T = Motiv.totals();
     const pick = T.kg ? ["Total moved ever", T.kg, Motiv.fmtKg, "kg"] : T.reps ? ["Total reps ever", T.reps, v=>Math.round(v).toLocaleString("en-US"), "reps"] : ["Total time ever", T.sec, Motiv.fmtLong, "sec"];

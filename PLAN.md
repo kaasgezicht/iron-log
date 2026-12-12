@@ -1186,3 +1186,14 @@ In order of priority. Each block is about one build session.
   the research note and sources.
 - **Also:** Pip holds the kettlebell at the chest during goblet squats; Recent
   workouts show the start time when two workouts share a day. Service worker v22.
+
+### Progress log: recovery & soreness advice
+- New coach tips (`TIPS.recovery`, plus a reps-in-reserve tip in `TIPS.rest`):
+  training with DOMS, pain vs. soreness, going lighter, the repeated bout
+  effect, a rhabdomyolysis warning, active recovery (easy walk / bike /
+  swim at chatting pace), sleep, and signs of overreaching (weaker for a
+  week+, poor sleep, irritable, always tired, mood after workouts trending
+  down). Shown during rest. Tag a set "sore" and a soreness tip comes first
+  (after ~3 s); a "sore" tag in the last 3 days gives a soreness cue when you
+  pick your next exercise. The doctor warning is never the first or pick-time
+  tip. Service worker v23.

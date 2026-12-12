@@ -474,6 +474,20 @@ const Coach = (() => {
       {t:"Breathe in for 4, out for 6.", spot:"head", at:null},
       {t:"Shake out your grip.", spot:"hands", at:null},
       {t:"A sip of water?", spot:"head", at:null},
+      {t:"Stop most sets with 1 or 2 good reps left. You grow about as much as going to failure, with less fatigue.", spot:"core", at:null},
+    ],
+    /* recovery & soreness (DOMS): shown during rest, more often when you tag a set "sore" */
+    recovery: [
+      {t:"Sore from last time? That's normal. Light work on sore muscles is fine and often eases it after the first minutes.", spot:"core", at:null, sore:true},
+      {t:"Sore is OK. Sharp pain, a joint that hurts, or pain that gets worse as you go is not: stop that exercise.", spot:"shoulders", at:null, sore:true},
+      {t:"Very sore? Go lighter today, or train the muscles that aren't sore. Soreness fades in 2 to 4 days.", spot:"core", at:null, sore:true},
+      {t:"Soreness shrinks fast once your body knows an exercise. New exercise? Start easy the first week.", spot:"core", at:null, sore:true},
+      {t:"Dark, cola-coloured pee with extreme muscle pain or swelling after a workout: see a doctor today. It's rare, but serious.", spot:"head", at:null, sore:true, warn:true},
+      {t:"Good rest-day moves: a 20 to 30 minute walk, an easy bike ride or swim. You should still be able to chat.", spot:"feet", at:null},
+      {t:"Sleep is your best recovery tool. Aim for 7 to 9 hours.", spot:"head", at:null},
+      {t:"Pushing too hard looks like: weaker for a week or more, bad sleep, cranky, always tired, everything sore. Then take an easy week.", spot:"head", at:null},
+      {t:"One bad workout is just a bad day. Several in a row is your body asking for rest.", spot:"head", at:null},
+      {t:"Mood after training mostly down instead of up? That's a sign to ease off.", spot:"head", at:null},
     ],
   };
   /* built-in exercises know what they are; your own fall back to their icon */
@@ -488,6 +502,10 @@ const Coach = (() => {
   }
   /* one setup reminder when you pick an exercise (before the first set) */
   function cue(ex){
+    // tagged a set "sore" in the last 3 days: a word on training with soreness first
+    const ago3 = new Date(Date.now()-3*864e5).toISOString().slice(0,10);
+    const sore = (state.entries||[]).some(e=>e.date>=ago3 && (e.tags||[]).includes("sore"));
+    if(sore && !used.has("cuesore")){ used.add("cuesore"); return pickFrom(TIPS.recovery.filter(t=>t.sore && !t.warn), "sore"); }
     const list = (TIPS[tipKind(ex)]||[]).filter(t=>t.cue);
     return list.length ? list[Math.floor(Math.random()*list.length)] : null;
   }
@@ -563,7 +581,9 @@ const Coach = (() => {
     const bubble = UI.h("div","say", '<span class="say-t"></span>');
     bubble.setAttribute("role","status"); bubble.hidden = true;
     const tipsOn = state.settings.coachTips!==false;
-    const kind = tipKind(ex), tips = (TIPS[kind]||[]).concat(TIPS.rest);
+    const kind = tipKind(ex), tips = (TIPS[kind]||[]).concat(TIPS.rest, TIPS.recovery);
+    const sore = !!(o.entry && (o.entry.tags||[]).includes("sore"));
+    let soreTold = false;
     const timers = [];
     const later = (fn, ms) => timers.push(setTimeout(()=>{ if(bubble.isConnected) fn(); else stop(); }, ms));
     let cycle = null, demo = false, spark = null;
@@ -584,7 +604,7 @@ const Coach = (() => {
       Juice.anim(spark, [{transform:"translate(-50%,-50%) scale(0) rotate(-45deg)"},{transform:"translate(-50%,-50%) scale(1) rotate(0)"}], "bouncy");
     }
     function showTip(){
-      const tip = pickFrom(tips, "tip"+kind);
+      const tip = sore && !soreTold ? (soreTold = true, pickFrom(TIPS.recovery.filter(t=>t.sore && !t.warn), "sore")) : pickFrom(tips, "tip"+kind);
       say(bubble, "💡 "+tip.t, md);
       bubble.classList.add("tip");
       if(tip.at==null || Juice.reduced() || !Pixel.CLIPS[cfg.work]) return;
@@ -605,7 +625,7 @@ const Coach = (() => {
       later(()=>say(bubble, first, md), 120);
       later(shadow, o.startDelay||0);
       const S = o.seconds;
-      if(tipsOn && S >= 20) later(showTip, Math.min(9000, Math.max(5000, S*1000*.3)));
+      if(tipsOn && S >= 20) later(showTip, sore ? 3200 : Math.min(9000, Math.max(5000, S*1000*.3)));
       if(S >= 25) later(()=>{ clearTimeout(cycle); demo = true; pip.speed = 1; pip.freeze = null; pip.play(cfg.hold);
         if(spark) spark.hidden = true; bubble.classList.remove("tip"); say(bubble, line("restEnd", md), md); }, (S-10)*1000);
     }

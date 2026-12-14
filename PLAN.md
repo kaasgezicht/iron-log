@@ -1250,3 +1250,13 @@ In order of priority. Each block is about one build session.
   screen), `SportonWidget` (4×2 AppWidget showing the PNG). Permissions:
   POST_NOTIFICATIONS, USE_EXACT_ALARM, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS.
 - Backups now include injuries. Service worker v26 (native.js cached).
+
+## Step: Week view (Progress card default)
+
+- `Home.renderWeek` (js/home.js): Progress card has a Week | Charts toggle
+  (`settings.homeView`, week is the default). Monday–Sunday, ‹ › between
+  weeks (back to the first logged week). Per training day every exercise
+  with totals (sets · reps or time · metres · kg moved) and the sets in
+  order, grouped by weight ("8 kg × 16, 20 → 20 kg × 15, 20"; L/R shown as
+  a/b). Tap an exercise: each set with feel, tags and note. Rest days are
+  one thin line; a week total sits at the bottom. Service worker v27.

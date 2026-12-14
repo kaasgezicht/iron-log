@@ -88,12 +88,109 @@ const Home = (() => {
     }
     return M;
   }
+  /* ---------- week view (default): every exercise per day, Monday to Sunday ---------- */
+  let wkOff = 0;      // 0 = this week, 1 = last week, …
+  const WDN = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  const MON3 = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const isoOf = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const kgS = v => (+(+v).toFixed(2))+"";
+  /* one exercise on one day: the headline (totals) and the sets, grouped by weight */
+  function daySummary(ex, sets){
+    const timed = ex.type!=="reps";
+    const reps = sets.reduce((a,e)=>a+totalReps(e),0), sec = sets.reduce((a,e)=>a+totalSec(e),0);
+    const dist = sets.reduce((a,e)=>a+(e.dist||0),0), vol = sets.reduce((a,e)=>a+(e.weight||0)*totalReps(e),0);
+    const tot = [sets.length+" set"+(sets.length>1?"s":"")];
+    if(timed) tot.push(fmtTime(sec)); else tot.push(reps+" reps");
+    if(dist) tot.push(big(dist)+" m");
+    if(!timed && vol) tot.push(big(vol)+" kg moved");
+    // the sets in order, a new group each time the weight changes: "8 kg × 16, 20 → 20 kg × 15, 20"
+    const one = e => timed ? (ex.uni && (e.secL||e.secR) ? fmtTime(e.secL)+"/"+fmtTime(e.secR) : fmtTime(totalSec(e)))
+                           : (ex.uni && (e.repsL||e.repsR) ? e.repsL+"/"+e.repsR : String(totalReps(e)));
+    const groups = [];
+    sets.forEach(e => { const g = groups[groups.length-1];
+      if(g && g.kg===(e.weight||0)) g.v.push(one(e)); else groups.push({kg:e.weight||0, v:[one(e)]}); });
+    const detail = groups.map(g => (g.kg ? '<b>'+kgS(g.kg)+' kg</b> × '+g.v.join(", ") : g.v.join(", ")+(timed ? "" : " reps"))).join(' <span class="wk-arrow">→</span> ');
+    return {tot: tot.join(" · "), detail, reps, sec, vol, dist};
+  }
+  function renderWeek(box){
+    const today = todayISO(), t = new Date(today+"T12:00:00");
+    const mon = new Date(t); mon.setDate(t.getDate() - ((t.getDay()+6)%7) - 7*wkOff);
+    const days = [...Array(7)].map((_,i)=>{ const d = new Date(mon); d.setDate(mon.getDate()+i); return d; });
+    const first = state.entries.reduce((a,e)=>!a || e.date<a ? e.date : a, null);
+    const canBack = first && first < isoOf(mon);
+    // navigation
+    const nav = UI.h("div","wk-nav"); nav.dataset.noswipe = "1";
+    const prev = UI.h("button","h-kb wk-btn","‹"), next = UI.h("button","h-kb wk-btn","›");
+    [prev,next].forEach(b=>b.type="button");
+    prev.setAttribute("aria-label","Previous week"); next.setAttribute("aria-label","Next week");
+    prev.disabled = !canBack; next.disabled = wkOff===0;
+    prev.onclick = () => { wkOff++; Juice.sfx("tap"); renderProgress(); };
+    next.onclick = () => { wkOff = Math.max(0, wkOff-1); Juice.sfx("tap"); renderProgress(); };
+    const a = days[0], z = days[6];
+    const range = a.getMonth()===z.getMonth() ? a.getDate()+"–"+z.getDate()+" "+MON3[z.getMonth()] : a.getDate()+" "+MON3[a.getMonth()]+" – "+z.getDate()+" "+MON3[z.getMonth()];
+    nav.append(prev, UI.h("div","wk-lbl",'<b>'+(wkOff===0 ? "This week" : wkOff===1 ? "Last week" : wkOff+" weeks ago")+'</b><span>'+range+'</span>'), next);
+    box.appendChild(nav);
+    // the days
+    const list = UI.h("div","wk-days");
+    let tDays = 0, tSets = 0, tVol = 0, tSec = 0, tReps = 0;
+    days.forEach((d,i)=>{
+      const iso = isoOf(d), es = state.entries.filter(e=>e.date===iso).sort((p,q)=>(p.t||0)-(q.t||0));
+      const row = UI.h("div","wk-day"+(iso===today ? " today" : "")+(es.length ? "" : " off")+(iso>today ? " future" : ""));
+      row.appendChild(UI.h("div","wk-date",'<b>'+WDN[i]+'</b><span>'+d.getDate()+'</span>'));
+      const body = UI.h("div","wk-body");
+      if(!es.length) body.appendChild(UI.h("span","wk-none", iso===today ? "today" : iso>today ? "" : "rest"));
+      else {
+        tDays++;
+        const order = [];
+        es.forEach(e=>{ if(!order.includes(e.ex)) order.push(e.ex); });
+        order.forEach(id=>{
+          const ex = byId(id) || {id, name:"(deleted exercise)", type:"reps", color:"#888"};
+          const sets = es.filter(e=>e.ex===id), sm = daySummary(ex, sets);
+          tSets += sets.length; tVol += sm.vol; tSec += sm.sec; if(ex.type==="reps") tReps += sm.reps;
+          const it = UI.h("button","wk-ex"); it.type = "button"; it.setAttribute("aria-expanded","false");
+          it.style.setProperty("--c", ex.color||"#888");
+          it.innerHTML = '<span class="wk-sw"></span><span class="wk-main"><span class="wk-name">'+escapeHTML(ex.name)+'</span>'+
+            '<span class="wk-tot">'+escapeHTML(sm.tot)+'</span><span class="wk-sets">'+sm.detail+'</span></span>';
+          // tap: every set with how it felt, tags and notes
+          const more = UI.h("div","wk-more"); more.hidden = true; more.style.setProperty("--c", ex.color||"#888");
+          more.innerHTML = sets.map((e,n)=>{
+            const f = UI.FEELS.find(x=>x.v===e.feel);
+            const extra = [f ? f.label : "", ...(e.tags||[])].filter(Boolean).join(" · ");
+            return '<div class="wk-set"><span class="wk-n">'+(n+1)+'</span><b>'+escapeHTML(QL.describe(e, ex) || "")+'</b>'+
+              (extra ? '<span>'+escapeHTML(extra)+'</span>' : '')+(e.note ? '<em>“'+escapeHTML(e.note)+'”</em>' : '')+'</div>';
+          }).join("");
+          it.onclick = () => { more.hidden = !more.hidden; it.setAttribute("aria-expanded", String(!more.hidden)); Juice.sfx("tick"); };
+          body.append(it, more);
+        });
+      }
+      row.appendChild(body);
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+    const goal = S().weeklyGoal || 2;
+    const foot = [tDays+" day"+(tDays===1?"":"s")+" (goal "+goal+")", tSets+" set"+(tSets===1?"":"s")];
+    if(tReps) foot.push(big(tReps)+" reps");
+    if(tVol) foot.push(big(tVol)+" kg moved");
+    if(tSec) foot.push(fmtTime(tSec)+" under work");
+    box.appendChild(UI.h("div","wk-foot", tSets ? "Week: "+foot.join(" · ") : (wkOff===0 ? "Nothing logged yet this week. Tap + to start." : "Nothing logged this week.")));
+  }
+
   function renderProgress(){
     const box = el("h-progress"); if(!box) return;
     box.innerHTML = "";
     const used = state.exercises.filter(ex => state.entries.some(e=>e.ex===ex.id));
     box.appendChild(UI.h("div","h-title h-titlerow","<span>Progress</span>"));
     if(!used.length){ box.appendChild(UI.h("p","h-empty","Log your first set with the + button and your progress grows here.")); return; }
+    // view: the week (default) or the charts per exercise
+    const view = S().homeView==="charts" ? "charts" : "week";
+    const vs = UI.h("div","h-seg wk-view"); vs.setAttribute("role","radiogroup"); vs.setAttribute("aria-label","View");
+    [["week","Week"],["charts","Charts"]].forEach(([k,l])=>{
+      const b = UI.h("button","tag", l); b.type = "button"; b.setAttribute("role","radio"); b.setAttribute("aria-checked", k===view);
+      b.onclick = () => { S().homeView = k; save(true); Juice.sfx("tap"); renderProgress(); };
+      vs.appendChild(b);
+    });
+    box.firstChild.appendChild(vs);
+    if(view==="week"){ renderWeek(box); return; }
     let ex = used.find(x=>x.id===S().homeEx) || used[0];
     // exercise chips
     const chips = UI.h("div","h-chips"); chips.dataset.noswipe = "1";

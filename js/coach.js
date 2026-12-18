@@ -418,6 +418,8 @@ const Coach = (() => {
       {t:"One hand? Keep your shoulders square: your back works harder on the other side.", spot:"shoulders", at:.5, m:["erectors","extObl"]},
       {t:"Neck neutral, eyes a few metres ahead.", spot:"head", at:.24},
       {t:"Feel it at your sit bone or behind the knee rather than in the muscle? Keep the bell lighter for now.", spot:"hips", at:0, m:["bicepsFem","semiT"]},
+      {t:"Two hands on the bell until 32 kg. One-handed swings add a twist your back has to handle.", spot:"hands", at:.42, m:["erectors","extObl"]},
+      {t:"Lower back still taking over after you fix your hinge? One bell lighter for a week.", spot:"hips", at:0, m:["erectors","gluteMax"]},
       {t:"Grip slipping? End the set. Fighting a slipping bell strains your forearms and elbows.", spot:"hands", at:.42, m:["forearmFlex"]},
     ],
     pushup: [
@@ -454,6 +456,9 @@ const Coach = (() => {
       {t:"Walk, don't stand: walking makes your back muscles work more.", spot:"feet", at:.25, m:["erectors","gluteMed"]},
       {t:"Same time on both hands, so both sides get the same work.", spot:"hands", at:0, m:["ql","extObl"]},
       {t:"Short, steady steps. Hips level.", spot:"feet", at:.25, m:["gluteMed"]},
+      {t:"Same bell in both hands, so both sides get the same work.", spot:"hands", at:0, m:["forearmFlex","ql"]},
+      {t:"Next weight when you can do 1:30 per hand, on two different days.", spot:"hands", at:0, m:["forearmFlex"]},
+      {t:"Heavy swings tire your grip. Do farmer walks first, or on another day.", spot:"hands", at:0, m:["forearmFlex","forearmExt"]},
     ],
     squat: [
       {t:"Hold the bell at your chest, elbows pointing down.", spot:"hands", at:0, m:["bicepsBrachii","upperTrap"], cue:true},
@@ -476,6 +481,7 @@ const Coach = (() => {
       {t:"Breathe in for 4, out for 6.", spot:"head", at:null},
       {t:"Shake out your grip.", spot:"hands", at:null},
       {t:"A sip of water?", spot:"head", at:null},
+      {t:"Rest until you can talk normally again. For heavy sets that's 2 to 3 minutes.", spot:"head", at:null},
       {t:"Stop most sets with 1 or 2 good reps left. You grow about as much as going to failure, with less fatigue.", spot:"core", at:null},
     ],
     /* recovery & soreness (DOMS): shown during rest, more often when you tag a set "sore" */
@@ -501,7 +507,11 @@ const Coach = (() => {
       {t:"Keep each week close to the last few. A sudden big week is what bites, not a steady climb.", spot:"feet", at:null},
       {t:"Missed a week? Step back a little. Don't make up for it in one go.", spot:"feet", at:null},
       {t:"Three steady sessions a week beat one huge one. Tendons like regular, not wild.", spot:"core", at:null},
-      {t:"Ready for a heavier bell? Five sets of 20 with clean snap and reps to spare, and two weeks without tendon aches.", spot:"hips", at:null},
+      {t:"Ready for the next bell? 10 sets of 10, a set every minute, crisp snap and about 3 reps left. Three sessions in a row, and two weeks without tendon aches.", spot:"hips", at:null},
+      {t:"Next bell means one size up: 20, 24, 28, 32. Skipping a size is the jump that bites.", spot:"hands", at:null},
+      {t:"New bell? Start with 6 or 7 sets of 10, and add about one set a week until you're at 10 sets.", spot:"hands", at:null},
+      {t:"A week or more since your last session? Keep today about as big as your last sessions, not three times bigger.", spot:"head", at:null},
+      {t:"Lower back or tendon pain the next morning? Go one step back for a week. That's how you keep training.", spot:"hips", at:null},
     ],
   };
   /* built-in exercises know what they are; your own fall back to their icon */

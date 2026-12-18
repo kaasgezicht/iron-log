@@ -906,3 +906,12 @@ html[data-theme="dark"] .pn-c.on{background:var(--gold);color:#1B1F27;border-col
 .pl-src summary{cursor:pointer}
 .pl-src p{font-size:12px;color:var(--iron)}
 .pl-src a{display:block;color:var(--iron);margin:3px 0;text-decoration:underline}
+/* build-up protocol in Settings */
+.protocol{margin:4px 0 10px;padding:12px 14px;border:2px solid var(--rule);background:var(--field);border-radius:10px;font-size:14px;line-height:1.45}
+.protocol[hidden]{display:none}
+.protocol h3{margin:0 0 6px;font-size:16px}
+.protocol h4{margin:12px 0 4px;font-size:14px}
+.protocol ul{margin:0;padding-left:18px}
+.protocol li{margin:2px 0}
+.protocol p{margin:0 0 6px}
+.protocol .small{margin-top:12px;font-size:12px;opacity:.75}

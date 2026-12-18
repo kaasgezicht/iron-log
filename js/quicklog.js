@@ -642,6 +642,13 @@ const QL = (() => {
       } else { await Reminders.disable(); Juice.sfx("tap"); }
       syncRemind();
     };
+    el("p-protocol-btn").onclick = () => {
+      const box = el("p-protocol"), open = box.hidden;
+      box.hidden = !open; el("p-protocol-btn").setAttribute("aria-expanded", open);
+      el("p-protocol-btn").textContent = open ? "Hide protocol" : "Protocol";
+      Juice.sfx("tap");
+      if(open) box.scrollIntoView({behavior:"smooth", block:"start"});
+    };
     el("p-remind-test").onclick = async () => {
       Juice.sfx("tap");
       if(!await Reminders.test()) toast("Allow notifications first");

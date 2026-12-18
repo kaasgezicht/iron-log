@@ -244,6 +244,10 @@ const QL = (() => {
       b.onclick = () => pick(ex, b);
       grid.appendChild(b);
     });
+    // the day after training: which two exercises fit today (js/plan.js)
+    const old = el("ql-pick").querySelector(".pl-card"); if(old) old.remove();
+    const adv = typeof Plan!=="undefined" ? Plan.card(ex => { const c = [...grid.children][state.exercises.indexOf(ex)]; if(c) pick(ex, c); }) : null;
+    if(adv) grid.before(adv);
     const fin = el("ql-pickfinish");
     fin.hidden = !needAfter();
   }

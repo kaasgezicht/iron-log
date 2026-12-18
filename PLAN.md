@@ -1260,3 +1260,18 @@ In order of priority. Each block is about one build session.
   order, grouped by weight ("8 kg × 16, 20 → 20 kg × 15, 20"; L/R shown as
   a/b). Tap an exercise: each set with feel, tags and note. Rest days are
   one thin line; a week total sits at the bottom. Service worker v27.
+
+## Step: Today's advice (day after training)
+
+- `js/plan.js` (`Plan`): only when there are sets from yesterday, a card on
+  top of the picker: the best two exercises for today, why, what to leave
+  and for how long, the order, and "Start with …". Model: muscle profile →
+  regions (hips, front thighs, hamstrings, lower back: 72 h; chest/triceps,
+  back/biceps, grip, abs, traps, calves: 48 h; Sousa 2024, ACSM). Fatigue
+  fades linearly, 1–2 sets count as a lighter dose, a "sore" tag adds, a pain
+  log excludes. Ready = worst main region < .75 (helpers half). All pairs
+  scored: no shared main region or pattern, penalty when both tax grip or
+  lower back, longest-not-done first; order hinge → squat → pull → push →
+  core → carry (NSCA). Checked for all 21 "yesterday" cases.
+- `state.advice` [{date, t, pick, avoid}] (first advice of the day), in the
+  backup, so a later review can compare advice with what was logged.

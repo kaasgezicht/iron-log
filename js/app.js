@@ -32,7 +32,7 @@ function migrateKinds(done){
   }
 }
 const STORE = "ironlog.v2", OLD_STORE = "ironlog.v1"; // storage keys keep the old "Iron Log" name so saved data stays
-let state = {exercises:defaultExercises(), entries:[], sessions:[], injuries:[], settings:{bw:75, usebw:false, theme:null, sound:true, chain:false, gobletAdded:true}};
+let state = {exercises:defaultExercises(), entries:[], sessions:[], injuries:[], advice:[], settings:{bw:75, usebw:false, theme:null, sound:true, chain:false, gobletAdded:true}};
 let selected = "kb", editing = null, musclePick = null, editImg = null, storageOK = true;
 
 const byId = id => state.exercises.find(x=>x.id===id);
@@ -75,6 +75,8 @@ function apply(d){
   if(Array.isArray(d.sessions)) state.sessions = d.sessions.map(normalizeSession);
   if(Array.isArray(d.injuries)) state.injuries = d.injuries.filter(i=>i && i.ex).map(i=>({id:i.id||uid(), date:i.date||todayISO(), t:+i.t||0, ex:String(i.ex),
     where:String(i.where||""), how:["twinge","pain","sharp"].includes(i.how) ? i.how : "twinge", note:String(i.note||""), session:i.session||null, ok:!!i.ok}));
+  if(Array.isArray(d.advice)) state.advice = d.advice.filter(a=>a && a.date).map(a=>({date:String(a.date), t:+a.t||0,
+    pick:Array.isArray(a.pick) ? a.pick.map(String) : [], avoid:Array.isArray(a.avoid) ? a.avoid.filter(x=>x && x.ex).map(x=>({ex:String(x.ex), why:String(x.why||"")})) : []}));
   if(d.settings) Object.assign(state.settings, d.settings);
   migrateKinds(!!(d.settings && d.settings.gobletAdded));
 }
@@ -744,7 +746,7 @@ function fileSave(text, name, mime){
 }
 function backup(){
   fileSave(JSON.stringify({app:"ironlog", version:2, exported:new Date().toISOString(),
-    settings:state.settings, exercises:state.exercises, entries:state.entries, sessions:state.sessions, injuries:state.injuries}, null, 1),
+    settings:state.settings, exercises:state.exercises, entries:state.entries, sessions:state.sessions, injuries:state.injuries, advice:state.advice}, null, 1),
     "sporton-backup-"+todayISO()+".json", "application/json");
   state.settings.lastBackup = Date.now(); save(true);
   if(!Native.on) toast("Backup saved to your downloads");
@@ -756,7 +758,7 @@ function restore(text){
   if(!confirm("Replace everything in this browser with the backup ("+d.entries.length+" sets, "+
       ((d.exercises||[]).length)+" exercises)?")) return;
   const keepTheme = state.settings.theme;
-  state = {exercises:defaultExercises(), entries:[], sessions:[], injuries:[], settings:{bw:75,usebw:false,theme:keepTheme,sound:true,chain:false,gobletAdded:true}};
+  state = {exercises:defaultExercises(), entries:[], sessions:[], injuries:[], advice:[], settings:{bw:75,usebw:false,theme:keepTheme,sound:true,chain:false,gobletAdded:true}};
   apply(d);
   if(state.exercises.length) selected = state.exercises[0].id;
   save(true); applyTheme(); syncSettingsUI(); renderExList(); renderAll();

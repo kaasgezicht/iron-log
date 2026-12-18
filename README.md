@@ -35,4 +35,4 @@ The coaches' recovery tips include advice on returning after a long break. Tendo
 - Tendon time course: [Heinemeier & Kjaer](https://www.researchgate.net/profile/Katja-Heinemeier-2/publication/51177128_In_vivo_investigation_of_tendon_responses_to_mechanical_loading/links/53e476540cf21cc29fc8f8b7/In-vivo-investigation-of-tendon-responses-to-mechanical-loading.pdf), [Kubo 2010](https://pubmed.ncbi.nlm.nih.gov/19996769/), [detraining review](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4770795/)
 - Soreness as a poor guide: [Nosaka 2002](https://pubmed.ncbi.nlm.nih.gov/12453160/)
 - Load spikes: [PMC4789704](https://pmc.ncbi.nlm.nih.gov/articles/PMC4789704), [2025 meta-analysis](https://pubmed.ncbi.nlm.nih.gov/41029871/)
-- Pain monitoring: [Silbernagel 2007 (Achilles)](https://pmc.ncbi.nlm.nih.gov/articles/PMC5118437), [Cook & Purdam 2009](https://bjsm.bmj.com/content/43/6/409.full)
+- Pain monitoring: [pain-monitoring model in tendinopathy](https://pmc.ncbi.nlm.nih.gov/articles/PMC5118437), [Cook & Purdam 2009](https://bjsm.bmj.com/content/43/6/409.full)

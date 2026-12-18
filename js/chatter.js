@@ -248,7 +248,7 @@ const Chatter = (() => {
   }
 
   /* ---------- moves ---------- */
-  function playMove(ctl, k, name){
+  function playMove(ctl, k, name, quiet){
     const mv = (Pixel.MOVES[k] || {})[name]; if(!mv) return;
     if(Juice.reduced()){ ctl.play(mv.clip, {once:true, loops:1, then:"idle"}); return; }
     ctl.play(mv.clip, {once:true, loops:mv.loops, then:"idle"});
@@ -256,7 +256,7 @@ const Chatter = (() => {
     if(mv.spin) ctl.canvas.animate([{transform:"none"},{transform:"none", offset:.28},{transform:"translateY(-10px) rotate(-180deg)", offset:.5},
       {transform:"rotate(-360deg)", offset:.72},{transform:"rotate(-360deg)"}], {duration: clip.dur, easing:"linear"});
     if(mv.zzz) zzz(ctl.canvas, dur);
-    if(mv.shout) setTimeout(() => { const r = ctl.canvas.getBoundingClientRect(); UI.floater(mv.shout, r.left + r.width/2, r.top + 6, "#C9A227"); Juice.sfx("yay"); }, clip.dur*.62);
+    if(mv.shout) setTimeout(() => { const r = ctl.canvas.getBoundingClientRect(); UI.floater(mv.shout, r.left + r.width/2, r.top + 6, "#C9A227"); if(!quiet) Juice.sfx("yay"); }, clip.dur*.62);
   }
   function zzz(canvas, dur){
     const host = canvas.parentNode; host.classList.add("coach-host");
@@ -316,7 +316,7 @@ const Chatter = (() => {
         if(!cv.isConnected) return;
         if(Juice.fx().idle && !Juice.reduced() && document.visibilityState==="visible" && visible() && ctl.clip==="idle"){
           const k = Coach.mascot(), list = L[k].idle;
-          playMove(ctl, k, list[Math.floor(Math.random()*list.length)]);
+          playMove(ctl, k, list[Math.floor(Math.random()*list.length)], true);   // idle: silent, only a tap makes sound
           ctl.idleMoves = (ctl.idleMoves||0) + 1;
         }
         schedule();

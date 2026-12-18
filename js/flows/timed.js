@@ -189,9 +189,7 @@ Flows.timed = (() => {
           passed[side] = true; Juice.sfx("pop");
           const r = clock.getBoundingClientRect(); UI.floater("matched! ✓", r.left + r.width/2, r.top + 8, ex.color);
         }
-        // a quiet tick each full second keeps the rhythm without nagging
-        const s = Math.floor(t/1000);
-        if(s!==loop.s){ loop.s = s; if(s>0 && s%10===0) Juice.note(880, .03, "square", .02); }
+        // no ticking: the only sounds mean something (target reached, matched last time)
         paint(); raf = requestAnimationFrame(loop);
       }
       function start(){

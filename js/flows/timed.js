@@ -4,7 +4,9 @@
    A giant START / STOP stopwatch. Pip walks (one-handed
    carry) or holds a plank while it runs, on a floor that
    scrolls toward you. One-sided exercises time each hand
-   on its own; "switch hands" hands over without stopping.
+   on its own: stop the first hand and a short rest starts,
+   then the button starts the other hand. "Switch hands"
+   hands over without stopping.
    ======================================================= */
 Flows.timed = (() => {
   const fmtHund = ms => {
@@ -84,7 +86,7 @@ Flows.timed = (() => {
         ["L","R"].forEach(sd=>{
           const b = UI.h("button","pxbtn bw-side",'<span class="face"><span>✋ '+(sd==="L"?"Left":"Right")+'</span><b class="bw-sn">0:00</b></span>');
           b.type = "button"; b.dataset.s = sd; b.setAttribute("role","radio"); b.setAttribute("aria-label", sd==="L" ? "Left hand" : "Right hand");
-          b.onclick = () => { if(run) return switchTo(sd); side = sd; Juice.sfx("select"); Juice.haptic("select"); idlePose(); paint(); };
+          b.onclick = () => { if(run) return switchTo(sd); endPause(); side = sd; Juice.sfx("select"); Juice.haptic("select"); idlePose(); paint(); };
           handRow.appendChild(b);
         });
         v.appendChild(handRow);
@@ -130,6 +132,23 @@ Flows.timed = (() => {
       }
 
       const nudge = UI.h("div","bw-nudge"); v.appendChild(nudge);
+
+      /* one-handed: after the first hand, a built-in rest, then the other hand.
+         Length: ex.sidePause, else half the rest between sets (farmer walks: 60 s). */
+      let pause = null;
+      const pauseLen = () => ex.sidePause || Math.max(20, Math.round((ex.restSec || 120)/2));
+      function sidePause(next){
+        endPause();
+        const nm = next==="L" ? "left" : "right";
+        const t = UI.rest(pauseLen(), () => { Juice.anim(main, [{transform:"scale(1.06)"},{transform:"none"}], "bouncy"); },
+          {title:"Switch hands · "+ex.name, body:"Rest, then your "+nm+" hand", next:() => { endPause(); side = next; start(); paint(); }});
+        t.el.classList.add("tm-pause");
+        t.el.querySelector(".rest-lbl").textContent = "Rest · then your "+nm+" hand";
+        main.after(t.el);              // below the button: nothing moves under your thumb when it goes away
+        pause = t;
+      }
+      function endPause(){ if(pause){ pause.stop(); pause.el.remove(); pause = null; } }
+      const needOther = () => { const o = sides.find(sd=>sd!==side && sd!=="one"); return ex.uni && ms[side]>0 && o && ms[o]===0 ? o : null; };
 
       function idlePose(){ F.pip.play(clipFor(side, false)); cfg.hold = clipFor(side, false); cfg.work = clipFor(side, true); }
 
@@ -184,7 +203,7 @@ Flows.timed = (() => {
         if(!v.isConnected){ stop(true); return; }
         if(!run) return;
         const t = now(side), g = ghostOf(side);
-        if(countdown && t >= target()){ ms[side] = target(); run = null; finishRun(); Juice.sfx("ready"); Juice.haptic("alarm"); return; }
+        if(countdown && t >= target()){ ms[side] = target(); run = null; finishRun(); Juice.sfx("ready"); Juice.haptic("alarm"); const o = needOther(); if(o) sidePause(o); return; }
         if(!countdown && g && t>=g && !passed[side]){
           passed[side] = true; Juice.sfx("pop");
           const r = clock.getBoundingClientRect(); UI.floater("matched! ✓", r.left + r.width/2, r.top + 8, ex.color);
@@ -206,7 +225,7 @@ Flows.timed = (() => {
       function stop(silent){
         if(!run) return;
         ms[run.side] += performance.now() - run.t0; run = null;
-        if(!silent){ Juice.sfx("press"); Juice.haptic("select"); finishRun(); }
+        if(!silent){ Juice.sfx("press"); Juice.haptic("select"); finishRun(); const o = needOther(); if(o) sidePause(o); }
         else { floor && floor.go(false); lockScreen(false); }
       }
       function switchTo(sd){
@@ -219,6 +238,7 @@ Flows.timed = (() => {
       main.addEventListener("click", ()=>{ if(main.dataset.pd){ delete main.dataset.pd; return; } toggle(); });
       function toggle(){
         if(run){ stop(); return; }
+        endPause();
         const other = sides.find(sd=>sd!==side && sd!=="one");
         if(ex.uni && ms[side]>0 && other && ms[other]===0) side = other;
         if(countdown && ms[side] >= target()){ ms[side] = 0; passed[side] = false; }
@@ -232,7 +252,7 @@ Flows.timed = (() => {
       cdChip.onclick = () => { countdown = !countdown; Juice.sfx("tap"); paint(); };
 
       logBtn = F.extras(v, (btn, extra) => {
-        stop(true); paint();
+        stop(true); endPause(); paint();
         const secs = sd => Math.round(ms[sd]/100)/10;
         if(total()<=0 && !(ex.dist && dist>0)) return F.nope(btn, "Start the timer first");
         const fields = ex.uni ? {secL:secs("L"), secR:secs("R"), sec:0} : {sec:secs("one")};

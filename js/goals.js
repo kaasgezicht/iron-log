@@ -44,7 +44,15 @@ const Goals = (() => {
     else if(g.type==="setReps") done = all.reduce((a,e)=>Math.max(a, repsOf(ex,e)), 0);
     else if(g.type==="setsReps"){ done = all.filter(e=>repsOf(ex,e) >= g.target).length; target = g.sets||3; }
     else if(g.type==="sessionSec") done = all.reduce((a,e)=>a+totalSec(e), 0);
-    else if(g.type==="setSec") done = all.reduce((a,e)=>Math.max(a, secOf(ex,e)), 0);
+    else if(g.type==="setSec"){
+      // one-handed: the goal is per hand. Progress fills half per hand, reached when both hands made it in the same set
+      if(ex.uni && all.some(e => e.secL || e.secR)){
+        const best = all.reduce((b, e) => { const f = Math.min(1, (e.secL||0)/target)/2 + Math.min(1, (e.secR||0)/target)/2; return !b || f > b.f ? {e, f} : b; }, null);
+        const e = best.e, L = e.secL||0, R = e.secR||0;
+        return {done: Math.min(L, R), target, frac: best.f, reached: L >= target && R >= target, L, R};
+      }
+      done = all.reduce((a,e)=>Math.max(a, secOf(ex,e)), 0);
+    }
     return {done, target, frac: Math.min(1, target ? done/target : 0), reached: done >= target};
   }
 
@@ -59,12 +67,14 @@ const Goals = (() => {
     if(g.type==="sessionReps") return g.target+" reps in a workout"+at;
     if(g.type==="setReps") return g.target+" reps in one set"+at;
     if(g.type==="sessionSec") return fmtTime(g.target)+" in a workout"+at;
-    return fmtTime(g.target)+" in one set"+at;
+    return fmtTime(g.target)+(ex.uni ? " per hand" : " in one set")+at;
   }
   /* the bar's text: "🎯 38 / 50 reps at 16 kg → 20 kg · ✓ 1 of 2" */
   function barText(ex, p){
     const g = ex.goal, unit = g.type==="setsReps" ? " sets of "+g.target : g.type==="sessionReps" ? " reps" : g.type==="setReps" ? " reps in a set" : "";
     const hits = g.confirm>1 ? " · "+(g.hits.length ? "✓ " : "")+g.hits.length+" of "+g.confirm : "";
+    if(p.L != null) return "L "+amount(g, Math.min(p.L, p.target))+(p.L >= p.target ? " ✓" : "")+" · R "+amount(g, Math.min(p.R, p.target))+(p.R >= p.target ? " ✓" : "")+
+      " / "+amount(g, p.target)+" each"+(g.kg ? " at "+kgText(g.kg) : "")+" → "+nextText(g, ex)+hits;
     return amount(g, p.done)+" / "+amount(g, p.target)+unit+(g.kg ? " at "+(ex.bw ? "+" : "")+kgText(g.kg) : "")+" → "+nextText(g, ex)+hits;
   }
 

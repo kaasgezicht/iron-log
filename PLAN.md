@@ -1275,3 +1275,16 @@ In order of priority. Each block is about one build session.
   core → carry (NSCA). Checked for all 21 "yesterday" cases.
 - `state.advice` [{date, t, pick, avoid}] (first advice of the day), in the
   backup, so a later review can compare advice with what was logged.
+
+## Step: Farmer walks: pause between hands, per-hand goal
+
+- `js/flows/timed.js`: one-handed timed sets: stopping the first hand starts
+  a rest (`ex.sidePause`, else half the rest between sets: 60 s for farmer
+  walks; ±15 s, lock-screen countdown in the app), then "▶ START RIGHT HAND"
+  (tapping it ends the rest early). The rest sits below the button, so
+  nothing shifts under the thumb (that shift used to land the tap on
+  "switch hands").
+- `js/goals.js`: "time in one set" for one-handed exercises is per hand:
+  the bar shows "L 1:30 ✓ · R 0:45 / 1:30 each", fills half per hand and is
+  reached when both hands make it in one set (it used to show the weaker
+  hand only, so 0:00 until the second hand). Service worker v30.

@@ -417,6 +417,8 @@ const Coach = (() => {
       {t:"Brace like someone's about to poke your belly, and breathe out sharply at the top.", spot:"core", at:.5, m:["rectusAb","extObl"]},
       {t:"One hand? Keep your shoulders square: your back works harder on the other side.", spot:"shoulders", at:.5, m:["erectors","extObl"]},
       {t:"Neck neutral, eyes a few metres ahead.", spot:"head", at:.24},
+      {t:"Feel it at your sit bone or behind the knee rather than in the muscle? Keep the bell lighter for now.", spot:"hips", at:0, m:["bicepsFem","semiT"]},
+      {t:"Grip slipping? End the set. Fighting a slipping bell strains your forearms and elbows.", spot:"hands", at:.42, m:["forearmFlex"]},
     ],
     pushup: [
       {t:"One straight line from head to heels.", spot:"core", at:0, m:["rectusAb","extObl"], cue:true},
@@ -488,6 +490,18 @@ const Coach = (() => {
       {t:"Pushing too hard looks like: weaker for a week or more, bad sleep, cranky, always tired, everything sore. Then take an easy week.", spot:"head", at:null},
       {t:"One bad workout is just a bad day. Several in a row is your body asking for rest.", spot:"head", at:null},
       {t:"Mood after training mostly down instead of up? That's a sign to ease off.", spot:"head", at:null},
+      /* building back up after a break: tendons adapt slower than muscle (sources in README) */
+      {t:"Soreness tells you the work was new, not that it worked. Mild is fine, but don't chase it.", spot:"core", at:null},
+      {t:"Back after a break? Your muscles come back in weeks, your tendons take months. Let the weight lag behind what feels easy.", spot:"shoulders", at:null},
+      {t:"Tendon check: next morning, any pain where a muscle attaches (sit bone, behind the knee, elbow)? Hold the weight there.", spot:"knees", at:null},
+      {t:"Tendon pain often warms up and fades mid-workout, then comes back worse the next morning. The morning tells the truth.", spot:"head", at:null},
+      {t:"Pain during a set is OK up to about 3 out of 10, as long as it's back to normal by the next morning.", spot:"core", at:null},
+      {t:"More reps first, more weight later. Never both in the same week.", spot:"hands", at:null},
+      {t:"Moved up a bell? Drop the total reps by about a third, then build them back up.", spot:"hands", at:null},
+      {t:"Keep each week close to the last few. A sudden big week is what bites, not a steady climb.", spot:"feet", at:null},
+      {t:"Missed a week? Step back a little. Don't make up for it in one go.", spot:"feet", at:null},
+      {t:"Three steady sessions a week beat one huge one. Tendons like regular, not wild.", spot:"core", at:null},
+      {t:"Ready for a heavier bell? Five sets of 20 with clean snap and reps to spare, and two weeks without tendon aches.", spot:"hips", at:null},
     ],
   };
   /* built-in exercises know what they are; your own fall back to their icon */
